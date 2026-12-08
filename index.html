@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Учёт нарядов — Декабрь 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -62,10 +63,20 @@
     button:active, .file-label:active {
       transform: scale(0.99);
     }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
     button.primary {
       background: var(--accent);
       color: #041826;
       border-color: var(--accent);
+      font-weight: 700;
+    }
+    button.excel-btn {
+      background: var(--accent-2);
+      color: #052e16;
+      border-color: var(--accent-2);
       font-weight: 700;
     }
     button.danger {
@@ -331,13 +342,14 @@
     <div class="header">
       <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
       <div class="toolbar">
-        <button class="primary" onclick="exportJSON()">Бэкап (.json)</button>
+        <button id="exportExcelBtn" class="excel-btn" type="button" onclick="exportExcel()">📊 Сохранить как файл Excel</button>
+        <button class="primary" type="button" onclick="exportJSON()">Бэкап (.json)</button>
         <label class="file-label">
           Загрузить .json
           <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
         </label>
-        <button onclick="exportCSV()">Экспорт (.csv)</button>
-        <button class="danger" onclick="resetToOriginal()">Сброс</button>
+        <button type="button" onclick="exportCSV()">Экспорт (.csv)</button>
+        <button class="danger" type="button" onclick="resetToOriginal()">Сброс</button>
       </div>
     </div>
 
@@ -415,7 +427,7 @@
       <div class="gallery-grid" id="galleryGrid"></div>
       <div class="modal-footer">
         <span id="galleryCount" style="color: var(--muted); font-size: 14px; align-self: center;"></span>
-        <button onclick="closeGalleryModal()">Закрыть</button>
+        <button type="button" onclick="closeGalleryModal()">Закрыть</button>
       </div>
     </div>
   </div>
@@ -424,8 +436,8 @@
     <div class="modal-card" onclick="event.stopPropagation()">
       <img class="viewer-img" id="viewerImg" src="" alt="Фото наряда" />
       <div class="modal-footer">
-        <button class="danger" id="viewerDeleteBtn">Удалить это фото</button>
-        <button onclick="closePhotoViewer()">Назад к списку</button>
+        <button class="danger" type="button" id="viewerDeleteBtn">Удалить это фото</button>
+        <button type="button" onclick="closePhotoViewer()">Назад к списку</button>
       </div>
     </div>
   </div>
@@ -483,6 +495,18 @@
         return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
       }
       return String(dateStr);
+    }
+
+    function parseDateParts(dateStr, fallbackDay = 1) {
+      const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(dateStr || "").trim());
+      if (m) {
+        return {
+          day: Number(m[1]),
+          monthIndex: Number(m[2]) - 1,
+          year: Number(m[3])
+        };
+      }
+      return { day: fallbackDay, monthIndex: 11, year: 2026 };
     }
 
     function normalizeState(rawState) {
@@ -859,6 +883,285 @@
       a.download = "uchet-naryadov-dekabr-2026.csv";
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    async function exportExcel() {
+      if (!window.ExcelJS) {
+        alert("Библиотека ExcelJS не загрузилась. Проверьте подключение к интернету и обновите страницу.");
+        return;
+      }
+
+      const btn = document.getElementById("exportExcelBtn");
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Формирую Excel...";
+
+      try {
+        const firstParts = parseDateParts(state.rows[0]?.date, 1);
+        const year = firstParts.year;
+        const monthIndex = firstParts.monthIndex;
+        const daysInMonth = Math.max(state.rows.length, new Date(year, monthIndex + 1, 0).getDate());
+
+        const monthNamesUpper = [
+          "ЯНВАРЬ", "ФЕВРАЛЬ", "МАРТ", "АПРЕЛЬ", "МАЙ", "ИЮНЬ",
+          "ИЮЛЬ", "АВГУСТ", "СЕНТЯБРЬ", "ОКТЯБРЬ", "НОЯБРЬ", "ДЕКАБРЬ"
+        ];
+        const monthNameUpper = monthNamesUpper[monthIndex] || "ДЕКАБРЬ";
+
+        const workbook = new ExcelJS.Workbook();
+        const headerDarkFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E78" } };
+        const tableHeadFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4472C4" } };
+        const paramFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF2CC" } };
+        const whiteBoldFont = { color: { argb: "FFFFFFFF" }, bold: true, size: 11 };
+        const thinBorder = {
+          top: { style: "thin", color: { argb: "FFD9D9D9" } },
+          left: { style: "thin", color: { argb: "FFD9D9D9" } },
+          bottom: { style: "thin", color: { argb: "FFD9D9D9" } },
+          right: { style: "thin", color: { argb: "FFD9D9D9" } }
+        };
+
+        // 1. Лист «Наряды декабрь»
+        const wsMain = workbook.addWorksheet("Наряды декабрь");
+        wsMain.mergeCells("A1:I1");
+        const titleCell = wsMain.getCell("A1");
+        titleCell.value = `УЧЁТ НАРЯДОВ — ${monthNameUpper} ${year}`;
+        titleCell.fill = headerDarkFill;
+        titleCell.font = { color: { argb: "FFFFFFFF" }, bold: true, size: 13 };
+        titleCell.alignment = { vertical: "middle", horizontal: "center" };
+        wsMain.getRow(1).height = 28;
+
+        wsMain.getCell("A3").value = "Цель";
+        wsMain.getCell("A3").font = { bold: true };
+        wsMain.getCell("B3").value = Number(state.goal) || 0;
+        wsMain.getCell("B3").numFmt = '0.0"%"';
+        wsMain.getCell("B3").fill = paramFill;
+
+        wsMain.getCell("C3").value = "Обычный наряд (%)";
+        wsMain.getCell("C3").font = { bold: true };
+        wsMain.getCell("D3").value = Number(state.rateNormal) || 0;
+        wsMain.getCell("D3").numFmt = '0.0"%"';
+        wsMain.getCell("D3").fill = paramFill;
+
+        wsMain.getCell("E3").value = "Перетяжка (%)";
+        wsMain.getCell("E3").font = { bold: true };
+        wsMain.getCell("F3").value = Number(state.rateRestring) || 0;
+        wsMain.getCell("F3").numFmt = '0.0"%"';
+        wsMain.getCell("F3").fill = paramFill;
+
+        const headers = [
+          "Дата", "Обычные наряды", "Перетяжки", "Всего нарядов",
+          "За день (%)", "Накоплено (%)", "Фото нарядов (вставить)",
+          "Комментарий", "Осталось до 200%"
+        ];
+        const headerRow = wsMain.getRow(5);
+        headerRow.height = 24;
+        headers.forEach((h, idx) => {
+          const cell = headerRow.getCell(idx + 1);
+          cell.value = h;
+          cell.fill = tableHeadFill;
+          cell.font = whiteBoldFont;
+          cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        for (let i = 0; i < daysInMonth; i++) {
+          const r = 6 + i;
+          const rowItem = state.rows[i] || {};
+          const parts = parseDateParts(rowItem.date, i + 1);
+          const row = wsMain.getRow(r);
+
+          const dateCell = row.getCell(1);
+          dateCell.value = new Date(Date.UTC(parts.year, parts.monthIndex, parts.day));
+          dateCell.numFmt = "d\\ mmmm";
+          dateCell.alignment = { horizontal: "center" };
+
+          const nVal = rowItem.normal === "" || rowItem.normal === null || rowItem.normal === undefined
+            ? null
+            : Number(rowItem.normal);
+          const rVal = rowItem.restring === "" || rowItem.restring === null || rowItem.restring === undefined
+            ? null
+            : Number(rowItem.restring);
+
+          if (nVal !== null && !Number.isNaN(nVal)) row.getCell(2).value = nVal;
+          if (rVal !== null && !Number.isNaN(rVal)) row.getCell(3).value = rVal;
+
+          row.getCell(4).value = { formula: `IF(COUNTA(B${r}:C${r})=0,"",SUM(B${r}:C${r}))` };
+          row.getCell(5).value = { formula: `IF(D${r}="","",B${r}*$D$3+C${r}*$F$3)` };
+          row.getCell(5).numFmt = '0.0"%"';
+
+          row.getCell(6).value = { formula: `IF(COUNT(E$6:E${r})=0,"",SUM(E$6:E${r}))` };
+          row.getCell(6).numFmt = '0.0"%"';
+
+          const photoCnt = Array.isArray(rowItem.photos) ? rowItem.photos.length : 0;
+          if (photoCnt > 0) {
+            row.getCell(7).value = `Фото: ${photoCnt} шт. (лист Фотографии)`;
+          }
+          if (rowItem.comment) {
+            row.getCell(8).value = String(rowItem.comment);
+          }
+
+          row.getCell(9).value = { formula: `IF(F${r}="","",$B$3-F${r})` };
+          row.getCell(9).numFmt = '0.0"%"';
+
+          for (let c = 1; c <= 9; c++) {
+            row.getCell(c).border = thinBorder;
+            if ((c >= 2 && c <= 6) || c === 9) {
+              row.getCell(c).alignment = { horizontal: "center" };
+            }
+          }
+        }
+
+        const lastDataRow = 5 + daysInMonth;
+        const totalRowNum = lastDataRow + 1;
+        const totalRow = wsMain.getRow(totalRowNum);
+        totalRow.height = 22;
+
+        totalRow.getCell(1).value = "ИТОГО";
+        totalRow.getCell(2).value = { formula: `SUM(B6:B${lastDataRow})` };
+        totalRow.getCell(3).value = { formula: `SUM(C6:C${lastDataRow})` };
+        totalRow.getCell(4).value = { formula: `SUM(D6:D${lastDataRow})` };
+        totalRow.getCell(5).value = { formula: `SUM(E6:E${lastDataRow})` };
+        totalRow.getCell(5).numFmt = '0.0"%"';
+        totalRow.getCell(6).value = { formula: `MAX(F6:F${lastDataRow})` };
+        totalRow.getCell(6).numFmt = '0.0"%"';
+        totalRow.getCell(9).value = { formula: `IF(F${totalRowNum}="","",$B$3-F${totalRowNum})` };
+        totalRow.getCell(9).numFmt = '0.0"%"';
+
+        for (let c = 1; c <= 9; c++) {
+          const cell = totalRow.getCell(c);
+          cell.fill = headerDarkFill;
+          cell.font = whiteBoldFont;
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+        }
+
+        const noteRowNum = totalRowNum + 3;
+        wsMain.mergeCells(`A${noteRowNum}:I${noteRowNum}`);
+        const noteCell = wsMain.getCell(`A${noteRowNum}`);
+        noteCell.value = "Как добавить фото: открой Excel → Вставка → Рисунки → выбери фото → уменьши его и перетащи в ячейку «Фото нарядов» напротив нужной даты.";
+        noteCell.font = { color: { argb: "FF404040" }, size: 10 };
+
+        wsMain.columns = [
+          { width: 15 }, { width: 17 }, { width: 14 }, { width: 16 },
+          { width: 14 }, { width: 16 }, { width: 28 }, { width: 28 }, { width: 18 }
+        ];
+
+        // 2. Лист «Сводка»
+        const wsSummary = workbook.addWorksheet("Сводка");
+        wsSummary.mergeCells("A1:B1");
+        const sumTitle = wsSummary.getCell("A1");
+        sumTitle.value = `СВОДКА ЗА ${monthNameUpper} ${year}`;
+        sumTitle.fill = headerDarkFill;
+        sumTitle.font = { color: { argb: "FFFFFFFF" }, bold: true, size: 12 };
+        sumTitle.alignment = { horizontal: "center", vertical: "middle" };
+        wsSummary.getRow(1).height = 26;
+
+        const summaryRows = [
+          ["Цель (%)", "='Наряды декабрь'!B3", '0.0"%"'],
+          ["Обычных нарядов", `='Наряды декабрь'!B${totalRowNum}`, "0"],
+          ["Перетяжек", `='Наряды декабрь'!C${totalRowNum}`, "0"],
+          ["Всего нарядов", `='Наряды декабрь'!D${totalRowNum}`, "0"],
+          ["Набрано (%)", `='Наряды декабрь'!F${totalRowNum}`, '0.0"%"'],
+          ["Осталось (%)", `='Наряды декабрь'!I${totalRowNum}`, '0.0"%"']
+        ];
+
+        summaryRows.forEach(([label, formula, numFmt], idx) => {
+          const r = 3 + idx;
+          const cLabel = wsSummary.getCell(`A${r}`);
+          const cVal = wsSummary.getCell(`B${r}`);
+          cLabel.value = label;
+          cLabel.font = { bold: true };
+          cLabel.border = thinBorder;
+
+          cVal.value = { formula };
+          cVal.numFmt = numFmt;
+          cVal.alignment = { horizontal: "center" };
+          cVal.border = thinBorder;
+        });
+
+        wsSummary.columns = [{ width: 22 }, { width: 16 }];
+
+        // 3. Лист «Фотографии»
+        const wsPhotos = workbook.addWorksheet("Фотографии");
+        wsPhotos.mergeCells("A1:U1");
+        const photoTitle = wsPhotos.getCell("A1");
+        photoTitle.value = `ФОТОГРАФИИ НАРЯДОВ — ${monthNameUpper} ${year}`;
+        photoTitle.fill = headerDarkFill;
+        photoTitle.font = { color: { argb: "FFFFFFFF" }, bold: true, size: 12 };
+        photoTitle.alignment = { horizontal: "center", vertical: "middle" };
+        wsPhotos.getRow(1).height = 26;
+
+        const photoHeaders = ["Дата", ...Array.from({ length: 20 }, (_, i) => `Фото ${i + 1}`)];
+        const pHeadRow = wsPhotos.getRow(3);
+        pHeadRow.height = 22;
+        photoHeaders.forEach((h, idx) => {
+          const cell = pHeadRow.getCell(idx + 1);
+          cell.value = h;
+          cell.fill = tableHeadFill;
+          cell.font = whiteBoldFont;
+          cell.alignment = { horizontal: "center", vertical: "middle" };
+          cell.border = thinBorder;
+        });
+
+        for (let i = 0; i < daysInMonth; i++) {
+          const r = 4 + i;
+          const rowItem = state.rows[i] || {};
+          const parts = parseDateParts(rowItem.date, i + 1);
+          const row = wsPhotos.getRow(r);
+
+          const dCell = row.getCell(1);
+          dCell.value = new Date(Date.UTC(parts.year, parts.monthIndex, parts.day));
+          dCell.numFmt = "d\\ mmmm";
+          dCell.alignment = { horizontal: "center", vertical: "middle" };
+          dCell.border = thinBorder;
+
+          const photos = Array.isArray(rowItem.photos) ? rowItem.photos : [];
+          if (photos.length > 0) {
+            row.height = 96;
+            for (let pIdx = 0; pIdx < Math.min(photos.length, 20); pIdx++) {
+              const src = photos[pIdx];
+              if (typeof src === "string" && src.startsWith("data:image/")) {
+                const ext = src.startsWith("data:image/png") ? "png" : "jpeg";
+                const imageId = workbook.addImage({ base64: src, extension: ext });
+                wsPhotos.addImage(imageId, {
+                  tl: { col: pIdx + 1, row: r - 1 },
+                  ext: { width: 110, height: 90 }
+                });
+              }
+            }
+          }
+
+          for (let c = 2; c <= 21; c++) {
+            row.getCell(c).border = thinBorder;
+          }
+        }
+
+        const pNoteRow = 4 + daysInMonth + 2;
+        wsPhotos.mergeCells(`A${pNoteRow}:U${pNoteRow}`);
+        const pNoteCell = wsPhotos.getCell(`A${pNoteRow}`);
+        pNoteCell.value = "Добавление фото: открой лист «Фотографии» → выбери строку нужной даты → Вставка → Рисунки → выбери фото и размести его в свободной ячейке этой даты. В этой таблице предусмотрено до 20 мест для фото на каждый день.";
+        pNoteCell.font = { color: { argb: "FF404040" }, size: 10 };
+
+        wsPhotos.getColumn(1).width = 15;
+        for (let c = 2; c <= 21; c++) {
+          wsPhotos.getColumn(c).width = 18;
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `uchet_naryadov_${monthNameUpper.toLowerCase()}_${year}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert("Не удалось сформировать файл Excel: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
     }
 
     document.getElementById("goalInput").addEventListener("change", (e) => {
