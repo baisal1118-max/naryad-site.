@@ -456,6 +456,7 @@
           <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
         </label>
         <button type="button" onclick="exportCSV()">Экспорт (.csv)</button>
+        <button type="button" onclick="refreshPageCache()">🔄 Обновить кэш</button>
         <button class="danger" type="button" onclick="resetToOriginal()">Сброс</button>
       </div>
     </div>
@@ -531,7 +532,7 @@
     </div>
 
     <p class="note">
-      Чтобы добавить ярлык на экран телефона: откройте страницу через HTTP/HTTPS и выберите в меню браузера «Добавить на экран «Домой»» или «Установить приложение».
+      После установки ярлыка на главный экран данные хранятся локально в IndexedDB по дням. Регулярно сохраняйте «Бэкап (.json)» перед полной очисткой данных браузера.
     </p>
   </div>
 
@@ -569,6 +570,7 @@
     const STORE_DAYS = "daily_records";
     const STORE_META = "meta_settings";
     const SETTINGS_KEY = "month_settings";
+    const CACHE_NAME = "naryady-pwa-cache-v1";
 
     const DEFAULT_STATE = {
       goal: 200,
@@ -615,7 +617,7 @@
     let state = structuredClone(DEFAULT_STATE);
     let dbPromise = null;
 
-    function setupAppManifest() {
+    function setupAppManifestAndSW() {
       try {
         const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1f4e78"/><text x="96" y="118" font-size="82" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold">Н</text></svg>`;
         const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
@@ -628,7 +630,8 @@
         const manifest = {
           name: "Учёт нарядов — Декабрь 2026",
           short_name: "Учёт нарядов",
-          start_url: ".",
+          start_url: location.href,
+          scope: location.href,
           display: "standalone",
           background_color: "#0b1120",
           theme_color: "#0b1120",
@@ -642,6 +645,58 @@
         manifestLink.href = URL.createObjectURL(blob);
         document.head.appendChild(manifestLink);
       } catch {}
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        const swCode = `
+          const CACHE = "${CACHE_NAME}";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(
+              caches.open(CACHE).then((cache) => cache.addAll([self.registration.scope]).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+            );
+            self.clients.claim();
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request)
+                  .then((response) => {
+                    if (response && response.ok && event.request.url.startsWith(self.location.origin)) {
+                      const clone = response.clone();
+                      caches.open(CACHE).then((c) => c.put(event.request, clone)).catch(() => {});
+                    }
+                    return response;
+                  })
+                  .catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    }
+
+    async function refreshPageCache() {
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+      } catch {}
+      location.reload();
     }
 
     function openDB() {
@@ -687,7 +742,6 @@
       });
     }
 
-    // Сохранение настроек месяца
     async function saveSettingsToDB() {
       try {
         const db = await openDB();
@@ -706,7 +760,6 @@
       }
     }
 
-    // Сохранение отдельного дня в IndexedDB по его дате
     async function saveDayToDB(row) {
       try {
         const db = await openDB();
@@ -728,7 +781,6 @@
       }
     }
 
-    // Сохранение всего состояния по дням (при сбросе или импорте)
     async function saveAllDaysToDB() {
       try {
         const db = await openDB();
@@ -822,7 +874,7 @@
             rateRestring: savedSettings?.rateRestring ?? base.rateRestring,
             rows: mergedRows
           });
-          statusEl.textContent = "IndexedDB • по дням";
+          statusEl.textContent = "IndexedDB • офлайн-кэш";
           return;
         }
 
@@ -831,13 +883,13 @@
           state = normalizeState(legacyData);
           await saveAllDaysToDB();
           clearLegacyLocalStorage();
-          statusEl.textContent = "IndexedDB • мигрировано по дням";
+          statusEl.textContent = "IndexedDB • мигрировано";
           return;
         }
 
         state = structuredClone(DEFAULT_STATE);
         await saveAllDaysToDB();
-        statusEl.textContent = "IndexedDB • по дням";
+        statusEl.textContent = "IndexedDB • офлайн-кэш";
       } catch {
         const legacy = readLegacyLocalStorage();
         if (legacy) state = normalizeState(legacy);
@@ -1332,9 +1384,82 @@
       URL.revokeObjectURL(url);
     }
 
+    function exportOfflineFallbackXLS(calc, monthNameUpper, year) {
+      const totalPhotos = state.rows.reduce((sum, r) => sum + ((r.photos || []).length), 0);
+      const rowsXml = calc.computedRows.map((r) => `
+        <Row>
+          <Cell><Data ss:Type="String">${escapeHtml(r.date)}</Data></Cell>
+          <Cell><Data ss:Type="${r.normal === "" ? "String" : "Number"}">${r.normal === "" ? "" : Number(r.normal)}</Data></Cell>
+          <Cell><Data ss:Type="${r.restring === "" ? "String" : "Number"}">${r.restring === "" ? "" : Number(r.restring)}</Data></Cell>
+          <Cell><Data ss:Type="${r.totalDay === null ? "String" : "Number"}">${r.totalDay === null ? "" : r.totalDay}</Data></Cell>
+          <Cell><Data ss:Type="${r.dayPct === null ? "String" : "Number"}">${r.dayPct === null ? "" : Number(r.dayPct.toFixed(1))}</Data></Cell>
+          <Cell><Data ss:Type="${r.cumDisplay === null ? "String" : "Number"}">${r.cumDisplay === null ? "" : Number(r.cumDisplay.toFixed(1))}</Data></Cell>
+          <Cell><Data ss:Type="Number">${(r.photos || []).length}</Data></Cell>
+          <Cell><Data ss:Type="String">${escapeHtml(r.comment || "")}</Data></Cell>
+          <Cell><Data ss:Type="${r.leftDisplay === null ? "String" : "Number"}">${r.leftDisplay === null ? "" : Number(r.leftDisplay.toFixed(1))}</Data></Cell>
+        </Row>
+      `).join("");
+
+      const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Наряды декабрь">
+    <Table>
+      <Row><Cell><Data ss:Type="String">УЧЁТ НАРЯДОВ — ${monthNameUpper} ${year}</Data></Cell></Row>
+      <Row>
+        <Cell><Data ss:Type="String">Дата</Data></Cell>
+        <Cell><Data ss:Type="String">Обычные наряды</Data></Cell>
+        <Cell><Data ss:Type="String">Перетяжки</Data></Cell>
+        <Cell><Data ss:Type="String">Всего нарядов</Data></Cell>
+        <Cell><Data ss:Type="String">За день (%)</Data></Cell>
+        <Cell><Data ss:Type="String">Накоплено (%)</Data></Cell>
+        <Cell><Data ss:Type="String">Фото (шт.)</Data></Cell>
+        <Cell><Data ss:Type="String">Комментарий</Data></Cell>
+        <Cell><Data ss:Type="String">Осталось (%)</Data></Cell>
+      </Row>
+      ${rowsXml}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Сводка">
+    <Table>
+      <Row><Cell><Data ss:Type="String">Цель (%)</Data></Cell><Cell><Data ss:Type="Number">${Number(state.goal) || 0}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Обычных нарядов</Data></Cell><Cell><Data ss:Type="Number">${calc.totalNormal}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Перетяжек</Data></Cell><Cell><Data ss:Type="Number">${calc.totalRestring}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Всего нарядов</Data></Cell><Cell><Data ss:Type="Number">${calc.totalOrders}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Набрано (%)</Data></Cell><Cell><Data ss:Type="Number">${Number(calc.finalPct.toFixed(1))}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Осталось (%)</Data></Cell><Cell><Data ss:Type="Number">${Number(calc.finalLeft.toFixed(1))}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Оставшиеся дни</Data></Cell><Cell><Data ss:Type="Number">${calc.remainingDays}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Нужный темп (%/дн.)</Data></Cell><Cell><Data ss:Type="Number">${Number(calc.requiredPace.toFixed(2))}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Текущий темп (%/раб.дн.)</Data></Cell><Cell><Data ss:Type="Number">${Number(calc.currentPace.toFixed(2))}</Data></Cell></Row>
+      <Row><Cell><Data ss:Type="String">Прикреплено фото (шт.)</Data></Cell><Cell><Data ss:Type="Number">${totalPhotos}</Data></Cell></Row>
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+      const blob = new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `uchet_naryadov_${monthNameUpper.toLowerCase()}_${year}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     async function exportExcel() {
+      const calc = computeAll();
+      const firstParts = parseDateParts(state.rows[0]?.date, 1);
+      const year = firstParts.year;
+      const monthIndex = firstParts.monthIndex;
+      const daysInMonth = Math.max(state.rows.length, new Date(year, monthIndex + 1, 0).getDate());
+      const monthNamesUpper = [
+        "ЯНВАРЬ", "ФЕВРАЛЬ", "МАРТ", "АПРЕЛЬ", "МАЙ", "ИЮНЬ",
+        "ИЮЛЬ", "АВГУСТ", "СЕНТЯБРЬ", "ОКТЯБРЬ", "НОЯБРЬ", "ДЕКАБРЬ"
+      ];
+      const monthNameUpper = monthNamesUpper[monthIndex] || "ДЕКАБРЬ";
+
       if (!window.ExcelJS) {
-        alert("Библиотека ExcelJS не загрузилась. Проверьте подключение к интернету и обновите страницу.");
+        exportOfflineFallbackXLS(calc, monthNameUpper, year);
         return;
       }
 
@@ -1344,18 +1469,6 @@
       btn.textContent = "⏳ Формирую Excel...";
 
       try {
-        const calc = computeAll();
-        const firstParts = parseDateParts(state.rows[0]?.date, 1);
-        const year = firstParts.year;
-        const monthIndex = firstParts.monthIndex;
-        const daysInMonth = Math.max(state.rows.length, new Date(year, monthIndex + 1, 0).getDate());
-
-        const monthNamesUpper = [
-          "ЯНВАРЬ", "ФЕВРАЛЬ", "МАРТ", "АПРЕЛЬ", "МАЙ", "ИЮНЬ",
-          "ИЮЛЬ", "АВГУСТ", "СЕНТЯБРЬ", "ОКТЯБРЬ", "НОЯБРЬ", "ДЕКАБРЬ"
-        ];
-        const monthNameUpper = monthNamesUpper[monthIndex] || "ДЕКАБРЬ";
-
         const workbook = new ExcelJS.Workbook();
         const headerDarkFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F4E78" } };
         const tableHeadFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4472C4" } };
@@ -1368,7 +1481,6 @@
           right: { style: "thin", color: { argb: "FFD9D9D9" } }
         };
 
-        // 1. Лист «Наряды декабрь»
         const wsMain = workbook.addWorksheet("Наряды декабрь");
         wsMain.mergeCells("A1:I1");
         const titleCell = wsMain.getCell("A1");
@@ -1489,7 +1601,6 @@
           { width: 14 }, { width: 16 }, { width: 24 }, { width: 28 }, { width: 18 }
         ];
 
-        // 2. Лист «Сводка»
         const wsSummary = workbook.addWorksheet("Сводка");
         wsSummary.mergeCells("A1:B1");
         const sumTitle = wsSummary.getCell("A1");
@@ -1542,7 +1653,7 @@
         a.click();
         URL.revokeObjectURL(url);
       } catch (err) {
-        alert("Не удалось сформировать файл Excel: " + err.message);
+        exportOfflineFallbackXLS(calc, monthNameUpper, year);
       } finally {
         btn.disabled = false;
         btn.textContent = prevText;
@@ -1567,7 +1678,7 @@
       updateSummaryAndTotals(computeAll());
     });
 
-    setupAppManifest();
+    setupAppManifestAndSW();
     (async () => {
       await initStorage();
       render();
