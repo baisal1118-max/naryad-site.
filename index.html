@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Учёт нарядов" />
-  <title>Учёт нарядов — Декабрь 2026</title>
+  <title>Учёт нарядов</title>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
@@ -52,9 +52,36 @@
     }
     h1 {
       margin: 0;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       letter-spacing: 0.2px;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .month-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .month-picker-wrap input[type="month"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 14px;
+      font-weight: 600;
+      color-scheme: dark;
     }
     .storage-badge {
       font-size: 12px;
@@ -445,8 +472,14 @@
   <div class="app">
     <div class="header">
       <div class="title-row">
-        <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
-        <span class="storage-badge" id="storageStatus">IndexedDB (по дням)</span>
+        <h1 id="pageTitle">УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
+        <div class="header-controls">
+          <label class="month-picker-wrap" for="monthPicker">
+            <span>Период:</span>
+            <input type="month" id="monthPicker" min="2020-01" max="2035-12" />
+          </label>
+          <span class="storage-badge" id="storageStatus">IndexedDB (по месяцам и дням)</span>
+        </div>
       </div>
       <div class="toolbar">
         <button id="exportExcelBtn" class="excel-btn" type="button" onclick="exportExcel()">📊 Сохранить как файл Excel</button>
@@ -457,7 +490,7 @@
         </label>
         <button type="button" onclick="exportCSV()">Экспорт (.csv)</button>
         <button type="button" onclick="refreshPageCache()">🔄 Обновить кэш</button>
-        <button class="danger" type="button" onclick="resetToOriginal()">Сброс</button>
+        <button class="danger" type="button" onclick="resetCurrentMonth()">Сброс месяца</button>
       </div>
     </div>
 
@@ -532,7 +565,7 @@
     </div>
 
     <p class="note">
-      После установки ярлыка на главный экран данные хранятся локально в IndexedDB по дням. Регулярно сохраняйте «Бэкап (.json)» перед полной очисткой данных браузера.
+      Выберите любой месяц и год сверху — каждый период хранится отдельно в IndexedDB вместе с фотографиями и комментариями.
     </p>
   </div>
 
@@ -565,57 +598,87 @@
 
   <script>
     const LEGACY_STORAGE_KEY = "naryady_dec_2026_v3";
-    const DB_NAME = "NaryadyTrackerDailyDB";
+    const DB_NAME = "NaryadyTrackerMultiMonthDB";
     const DB_VERSION = 1;
     const STORE_DAYS = "daily_records";
-    const STORE_META = "meta_settings";
-    const SETTINGS_KEY = "month_settings";
-    const CACHE_NAME = "naryady-pwa-cache-v1";
+    const STORE_META = "month_settings";
+    const CACHE_NAME = "naryady-pwa-cache-v2";
 
-    const DEFAULT_STATE = {
+    const MONTH_NAMES_UPPER = [
+      "ЯНВАРЬ", "ФЕВРАЛЬ", "МАРТ", "АПРЕЛЬ", "МАЙ", "ИЮНЬ",
+      "ИЮЛЬ", "АВГУСТ", "СЕНТЯБРЬ", "ОКТЯБРЬ", "НОЯБРЬ", "ДЕКАБРЬ"
+    ];
+
+    const MONTH_NAMES_LOWER = [
+      "январь", "февраль", "март", "апрель", "май", "июнь",
+      "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"
+    ];
+
+    const DEFAULT_SETTINGS = {
       goal: 200,
       rateNormal: 0.8,
-      rateRestring: 1.7,
-      rows: [
-        { date: "01.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "02.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "03.12.2026", normal: 12, restring: 0, comment: "", photos: [] },
-        { date: "04.12.2026", normal: 5, restring: 1, comment: "", photos: [] },
-        { date: "05.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "06.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "07.12.2026", normal: 7, restring: 0, comment: "", photos: [] },
-        { date: "08.12.2026", normal: 4, restring: 3, comment: "", photos: [] },
-        { date: "09.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "10.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "11.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "12.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "13.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "14.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "15.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "16.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "17.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "18.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "19.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "20.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "21.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "22.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "23.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "24.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "25.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "26.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "27.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "28.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "29.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "30.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "31.12.2026", normal: "", restring: "", comment: "", photos: [] }
-      ]
+      rateRestring: 1.7
     };
 
+    const DEC_2026_SEED = {
+      "01.12.2026": { normal: 5, restring: 0, comment: "" },
+      "02.12.2026": { normal: 5, restring: 0, comment: "" },
+      "03.12.2026": { normal: 12, restring: 0, comment: "" },
+      "04.12.2026": { normal: 5, restring: 1, comment: "" },
+      "05.12.2026": { normal: 5, restring: 0, comment: "" },
+      "07.12.2026": { normal: 7, restring: 0, comment: "" },
+      "08.12.2026": { normal: 4, restring: 3, comment: "" }
+    };
+
+    let currentYM = "2026-12";
     let activeRowIdx = null;
     let activePhotoIdx = null;
     let currentFilter = "all";
-    let state = structuredClone(DEFAULT_STATE);
+    let state = {
+      ym: "2026-12",
+      ...structuredClone(DEFAULT_SETTINGS),
+      rows: []
+    };
     let dbPromise = null;
+
+    function parseYM(ymStr) {
+      const m = /^(\d{4})-(\d{2})$/.exec(String(ymStr || "").trim());
+      if (m) {
+        const year = Number(m[1]);
+        const monthIndex = Number(m[2]) - 1;
+        if (year >= 1970 && year <= 2100 && monthIndex >= 0 && monthIndex <= 11) {
+          return { year, monthIndex };
+        }
+      }
+      return { year: 2026, monthIndex: 11 };
+    }
+
+    function formatDMY(day, monthIndex, year) {
+      const dd = String(day).padStart(2, "0");
+      const mm = String(monthIndex + 1).padStart(2, "0");
+      return `${dd}.${mm}.${year}`;
+    }
+
+    function buildMonthRows(ymStr, existingByDate = new Map()) {
+      const { year, monthIndex } = parseYM(ymStr);
+      const daysCount = new Date(year, monthIndex + 1, 0).getDate();
+      const rows = [];
+
+      for (let d = 1; d <= daysCount; d++) {
+        const dateStr = formatDMY(d, monthIndex, year);
+        const saved = existingByDate.get(dateStr);
+        const seed = ymStr === "2026-12" ? DEC_2026_SEED[dateStr] : null;
+
+        rows.push({
+          date: dateStr,
+          normal: saved ? (saved.normal ?? "") : (seed ? seed.normal : ""),
+          restring: saved ? (saved.restring ?? "") : (seed ? seed.restring : ""),
+          comment: saved ? (saved.comment ?? "") : (seed ? seed.comment : ""),
+          photos: saved && Array.isArray(saved.photos) ? saved.photos : []
+        });
+      }
+      return rows;
+    }
 
     function setupAppManifestAndSW() {
       try {
@@ -628,7 +691,7 @@
         document.head.appendChild(appleIconLink);
 
         const manifest = {
-          name: "Учёт нарядов — Декабрь 2026",
+          name: "Учёт нарядов",
           short_name: "Учёт нарядов",
           start_url: location.href,
           scope: location.href,
@@ -710,16 +773,28 @@
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains(STORE_DAYS)) {
-            db.createObjectStore(STORE_DAYS, { keyPath: "date" });
+            const dayStore = db.createObjectStore(STORE_DAYS, { keyPath: "key" });
+            dayStore.createIndex("ym", "ym", { unique: false });
           }
           if (!db.objectStoreNames.contains(STORE_META)) {
-            db.createObjectStore(STORE_META);
+            db.createObjectStore(STORE_META, { keyPath: "ym" });
           }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
       return dbPromise;
+    }
+
+    async function idbGetDaysByYM(ymStr) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_DAYS, "readonly");
+        const index = tx.objectStore(STORE_DAYS).index("ym");
+        const req = index.getAll(ymStr);
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
     }
 
     async function idbGetAllDays() {
@@ -732,39 +807,42 @@
       });
     }
 
-    async function idbGetSettings() {
+    async function idbGetMonthMeta(ymStr) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_META, "readonly");
-        const req = tx.objectStore(STORE_META).get(SETTINGS_KEY);
+        const req = tx.objectStore(STORE_META).get(ymStr);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function saveSettingsToDB() {
+    async function saveMonthMetaToDB(ymStr, meta) {
       try {
         const db = await openDB();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(STORE_META, "readwrite");
           tx.objectStore(STORE_META).put({
-            goal: state.goal,
-            rateNormal: state.rateNormal,
-            rateRestring: state.rateRestring
-          }, SETTINGS_KEY);
+            ym: ymStr,
+            goal: Number(meta.goal ?? DEFAULT_SETTINGS.goal),
+            rateNormal: Number(meta.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+            rateRestring: Number(meta.rateRestring ?? DEFAULT_SETTINGS.rateRestring)
+          });
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
       } catch (e) {
-        console.error("Ошибка сохранения настроек в IndexedDB:", e);
+        console.error("Ошибка сохранения настроек месяца:", e);
       }
     }
 
-    async function saveDayToDB(row) {
+    async function saveDayToDB(ymStr, row) {
       try {
         const db = await openDB();
         const record = {
-          date: formatDateDMY(row.date),
+          key: `${ymStr}::${row.date}`,
+          ym: ymStr,
+          date: row.date,
           normal: row.normal ?? "",
           restring: row.restring ?? "",
           comment: row.comment ?? "",
@@ -777,32 +855,40 @@
           tx.onerror = () => reject(tx.error);
         });
       } catch (e) {
-        console.error("Ошибка сохранения дня в IndexedDB:", e);
+        console.error("Ошибка сохранения дня и фото в IndexedDB:", e);
       }
     }
 
-    async function saveAllDaysToDB() {
+    async function saveMonthStateToDB(targetState) {
       try {
         const db = await openDB();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(STORE_DAYS, "readwrite");
           const store = tx.objectStore(STORE_DAYS);
-          store.clear();
-          for (const row of state.rows) {
-            store.put({
-              date: formatDateDMY(row.date),
-              normal: row.normal ?? "",
-              restring: row.restring ?? "",
-              comment: row.comment ?? "",
-              photos: Array.isArray(row.photos) ? row.photos : []
-            });
-          }
+          const idx = store.index("ym");
+          const keyReq = idx.getAllKeys(targetState.ym);
+          keyReq.onsuccess = () => {
+            for (const k of keyReq.result || []) {
+              store.delete(k);
+            }
+            for (const row of targetState.rows) {
+              store.put({
+                key: `${targetState.ym}::${row.date}`,
+                ym: targetState.ym,
+                date: row.date,
+                normal: row.normal ?? "",
+                restring: row.restring ?? "",
+                comment: row.comment ?? "",
+                photos: Array.isArray(row.photos) ? row.photos : []
+              });
+            }
+          };
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
-        await saveSettingsToDB();
+        await saveMonthMetaToDB(targetState.ym, targetState);
       } catch (e) {
-        console.error("Ошибка пакетного сохранения в IndexedDB:", e);
+        console.error("Ошибка сохранения месяца в IndexedDB:", e);
       }
     }
 
@@ -827,21 +913,22 @@
       } catch {}
     }
 
-    function readLegacySingleDB() {
+    function readLegacyDB(dbName, storeName, recordKey = null) {
       return new Promise((resolve) => {
         if (!("indexedDB" in window)) return resolve(null);
-        const req = indexedDB.open("NaryadyTrackerDB", 1);
+        const req = indexedDB.open(dbName, 1);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains("app_state")) {
-            db.createObjectStore("app_state");
+          if (!db.objectStoreNames.contains(storeName)) {
+            db.createObjectStore(storeName, storeName === "daily_records" ? { keyPath: "date" } : undefined);
           }
         };
         req.onsuccess = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains("app_state")) return resolve(null);
-          const tx = db.transaction("app_state", "readonly");
-          const getReq = tx.objectStore("app_state").get("december_2026");
+          if (!db.objectStoreNames.contains(storeName)) return resolve(null);
+          const tx = db.transaction(storeName, "readonly");
+          const store = tx.objectStore(storeName);
+          const getReq = recordKey ? store.get(recordKey) : store.getAll();
           getReq.onsuccess = () => resolve(getReq.result || null);
           getReq.onerror = () => resolve(null);
         };
@@ -849,61 +936,85 @@
       });
     }
 
-    async function initStorage() {
-      const statusEl = document.getElementById("storageStatus");
-      try {
-        const [savedDays, savedSettings] = await Promise.all([idbGetAllDays(), idbGetSettings()]);
-        if (savedDays.length > 0 || savedSettings) {
-          const dayMap = new Map(savedDays.map((d) => [formatDateDMY(d.date), d]));
-          const base = structuredClone(DEFAULT_STATE);
-          const mergedRows = base.rows.map((defRow) => {
-            const found = dayMap.get(defRow.date);
-            return found
-              ? {
-                  date: defRow.date,
-                  normal: found.normal ?? "",
-                  restring: found.restring ?? "",
-                  comment: found.comment ?? "",
-                  photos: Array.isArray(found.photos) ? found.photos : []
-                }
-              : defRow;
-          });
-          state = normalizeState({
-            goal: savedSettings?.goal ?? base.goal,
-            rateNormal: savedSettings?.rateNormal ?? base.rateNormal,
-            rateRestring: savedSettings?.rateRestring ?? base.rateRestring,
-            rows: mergedRows
-          });
-          statusEl.textContent = "IndexedDB • офлайн-кэш";
-          return;
-        }
+    async function migrateLegacyIfNeeded() {
+      const allDays = await idbGetAllDays();
+      const decMeta = await idbGetMonthMeta("2026-12");
+      if (allDays.length > 0 || decMeta) return false;
 
-        const legacyData = readLegacyLocalStorage() || (await readLegacySingleDB());
-        if (legacyData) {
-          state = normalizeState(legacyData);
-          await saveAllDaysToDB();
-          clearLegacyLocalStorage();
-          statusEl.textContent = "IndexedDB • мигрировано";
-          return;
-        }
-
-        state = structuredClone(DEFAULT_STATE);
-        await saveAllDaysToDB();
-        statusEl.textContent = "IndexedDB • офлайн-кэш";
-      } catch {
-        const legacy = readLegacyLocalStorage();
-        if (legacy) state = normalizeState(legacy);
-        statusEl.textContent = "Память браузера";
+      const lsData = readLegacyLocalStorage();
+      if (lsData && Array.isArray(lsData.rows)) {
+        const rows = buildMonthRows("2026-12", new Map(lsData.rows.map((r) => [r.date, r])));
+        await saveMonthStateToDB({
+          ym: "2026-12",
+          goal: Number(lsData.goal ?? DEFAULT_SETTINGS.goal),
+          rateNormal: Number(lsData.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+          rateRestring: Number(lsData.rateRestring ?? DEFAULT_SETTINGS.rateRestring),
+          rows
+        });
+        clearLegacyLocalStorage();
+        return true;
       }
+
+      const oldDaily = await readLegacyDB("NaryadyTrackerDailyDB", "daily_records");
+      const oldMeta = await readLegacyDB("NaryadyTrackerDailyDB", "meta_settings", "month_settings");
+      if (Array.isArray(oldDaily) && oldDaily.length > 0) {
+        const rows = buildMonthRows("2026-12", new Map(oldDaily.map((r) => [r.date, r])));
+        await saveMonthStateToDB({
+          ym: "2026-12",
+          goal: Number(oldMeta?.goal ?? DEFAULT_SETTINGS.goal),
+          rateNormal: Number(oldMeta?.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+          rateRestring: Number(oldMeta?.rateRestring ?? DEFAULT_SETTINGS.rateRestring),
+          rows
+        });
+        return true;
+      }
+
+      const singleDb = await readLegacyDB("NaryadyTrackerDB", "app_state", "december_2026");
+      if (singleDb && Array.isArray(singleDb.rows)) {
+        const rows = buildMonthRows("2026-12", new Map(singleDb.rows.map((r) => [r.date, r])));
+        await saveMonthStateToDB({
+          ym: "2026-12",
+          goal: Number(singleDb.goal ?? DEFAULT_SETTINGS.goal),
+          rateNormal: Number(singleDb.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+          rateRestring: Number(singleDb.rateRestring ?? DEFAULT_SETTINGS.rateRestring),
+          rows
+        });
+        return true;
+      }
+
+      return false;
     }
 
-    function formatDateDMY(dateStr) {
-      if (!dateStr) return "";
-      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
-      if (isoMatch) {
-        return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+    async function loadMonth(ymStr) {
+      currentYM = ymStr;
+      const statusEl = document.getElementById("storageStatus");
+      try {
+        const migrated = await migrateLegacyIfNeeded();
+        const [savedDays, savedMeta] = await Promise.all([
+          idbGetDaysByYM(ymStr),
+          idbGetMonthMeta(ymStr)
+        ]);
+        const dayMap = new Map(savedDays.map((d) => [d.date, d]));
+        state = {
+          ym: ymStr,
+          goal: Number(savedMeta?.goal ?? DEFAULT_SETTINGS.goal),
+          rateNormal: Number(savedMeta?.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+          rateRestring: Number(savedMeta?.rateRestring ?? DEFAULT_SETTINGS.rateRestring),
+          rows: buildMonthRows(ymStr, dayMap)
+        };
+        if (!savedMeta && savedDays.length === 0 && ymStr !== "2026-12") {
+          await saveMonthMetaToDB(ymStr, state);
+        }
+        statusEl.textContent = migrated ? "IndexedDB • мигрировано" : "IndexedDB • по месяцам";
+      } catch (e) {
+        console.error("Ошибка загрузки месяца:", e);
+        state = {
+          ym: ymStr,
+          ...structuredClone(DEFAULT_SETTINGS),
+          rows: buildMonthRows(ymStr)
+        };
+        statusEl.textContent = "Память устройства";
       }
-      return String(dateStr);
     }
 
     function parseDateParts(dateStr, fallbackDay = 1) {
@@ -915,7 +1026,8 @@
           year: Number(m[3])
         };
       }
-      return { day: fallbackDay, monthIndex: 11, year: 2026 };
+      const { year, monthIndex } = parseYM(currentYM);
+      return { day: fallbackDay, monthIndex, year };
     }
 
     function isWeekendDate(parts) {
@@ -931,27 +1043,6 @@
         now.getMonth() === parts.monthIndex &&
         now.getDate() === parts.day
       );
-    }
-
-    function normalizeState(rawState) {
-      const base = structuredClone(DEFAULT_STATE);
-      if (!rawState || typeof rawState !== "object") return base;
-      const mergedRows = Array.isArray(rawState.rows)
-        ? rawState.rows.map((r, i) => ({
-            date: formatDateDMY(r.date) || base.rows[i]?.date || "",
-            normal: r.normal ?? "",
-            restring: r.restring ?? "",
-            comment: r.comment ?? "",
-            photos: Array.isArray(r.photos) ? r.photos : []
-          }))
-        : base.rows;
-
-      return {
-        goal: Number(rawState.goal ?? base.goal),
-        rateNormal: Number(rawState.rateNormal ?? base.rateNormal),
-        rateRestring: Number(rawState.rateRestring ?? base.rateRestring),
-        rows: mergedRows
-      };
     }
 
     function fmtNum(val, decimals = 1) {
@@ -998,7 +1089,6 @@
           ...row,
           idx,
           parts,
-          date: formatDateDMY(row.date),
           hasInput,
           totalDay,
           dayPct,
@@ -1011,12 +1101,12 @@
       const finalLeft = state.goal - finalPct;
 
       const now = new Date();
-      const firstParts = parseDateParts(state.rows[0]?.date, 1);
-      const daysInMonth = Math.max(state.rows.length, new Date(firstParts.year, firstParts.monthIndex + 1, 0).getDate());
+      const { year, monthIndex } = parseYM(currentYM);
+      const daysInMonth = state.rows.length || new Date(year, monthIndex + 1, 0).getDate();
       let remainingDays = 0;
-      if (now.getFullYear() < firstParts.year || (now.getFullYear() === firstParts.year && now.getMonth() < firstParts.monthIndex)) {
+      if (now.getFullYear() < year || (now.getFullYear() === year && now.getMonth() < monthIndex)) {
         remainingDays = daysInMonth;
-      } else if (now.getFullYear() === firstParts.year && now.getMonth() === firstParts.monthIndex) {
+      } else if (now.getFullYear() === year && now.getMonth() === monthIndex) {
         remainingDays = Math.max(0, daysInMonth - now.getDate() + 1);
       }
 
@@ -1076,6 +1166,12 @@
     }
 
     function render() {
+      const { year, monthIndex } = parseYM(currentYM);
+      const monthUpper = MONTH_NAMES_UPPER[monthIndex] || "МЕСЯЦ";
+      const heading = `УЧЁТ НАРЯДОВ — ${monthUpper} ${year}`;
+      document.getElementById("pageTitle").textContent = heading;
+      document.title = heading;
+      document.getElementById("monthPicker").value = currentYM;
       document.getElementById("goalInput").value = state.goal;
       document.getElementById("normalRateInput").value = state.rateNormal;
       document.getElementById("restringRateInput").value = state.rateRestring;
@@ -1183,7 +1279,7 @@
       } else {
         state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
       }
-      await saveDayToDB(state.rows[idx]);
+      await saveDayToDB(currentYM, state.rows[idx]);
       updateSummaryAndTotals(computeAll());
     }
 
@@ -1192,7 +1288,7 @@
       const baseNum = cur === "" || cur === null || cur === undefined ? 0 : Number(cur);
       const nextVal = Math.max(0, (Number.isNaN(baseNum) ? 0 : baseNum) + delta);
       state.rows[idx][field] = nextVal;
-      await saveDayToDB(state.rows[idx]);
+      await saveDayToDB(currentYM, state.rows[idx]);
 
       const tr = document.querySelector(`tr[data-row-idx="${idx}"]`);
       if (tr) {
@@ -1277,6 +1373,7 @@
       if (!files.length) return;
 
       const targetRowIdx = activeRowIdx;
+      const targetYM = currentYM;
       state.rows[targetRowIdx].photos = state.rows[targetRowIdx].photos || [];
 
       const converted = await Promise.all(
@@ -1289,13 +1386,13 @@
         }
       }
 
-      await saveDayToDB(state.rows[targetRowIdx]);
+      await saveDayToDB(targetYM, state.rows[targetRowIdx]);
       render();
     }
 
     async function deletePhoto(rowIdx, photoIdx) {
       state.rows[rowIdx].photos.splice(photoIdx, 1);
-      await saveDayToDB(state.rows[rowIdx]);
+      await saveDayToDB(currentYM, state.rows[rowIdx]);
       render();
     }
 
@@ -1315,15 +1412,21 @@
     document.getElementById("viewerDeleteBtn").addEventListener("click", async () => {
       if (activeRowIdx === null || activePhotoIdx === null) return;
       state.rows[activeRowIdx].photos.splice(activePhotoIdx, 1);
-      await saveDayToDB(state.rows[activeRowIdx]);
+      await saveDayToDB(currentYM, state.rows[activeRowIdx]);
       closePhotoViewer();
       render();
     });
 
-    async function resetToOriginal() {
-      if (!confirm("Сбросить все изменения к исходным данным файла?")) return;
-      state = structuredClone(DEFAULT_STATE);
-      await saveAllDaysToDB();
+    async function resetCurrentMonth() {
+      const { year, monthIndex } = parseYM(currentYM);
+      const label = `${MONTH_NAMES_LOWER[monthIndex] || currentYM} ${year}`;
+      if (!confirm(`Очистить все данные и фото за ${label}?`)) return;
+      state = {
+        ym: currentYM,
+        ...structuredClone(DEFAULT_SETTINGS),
+        rows: buildMonthRows(currentYM)
+      };
+      await saveMonthStateToDB(state);
       render();
     }
 
@@ -1332,7 +1435,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "uchet-naryadov-dekabr-2026.json";
+      a.download = `uchet-naryadov-${currentYM}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1346,8 +1449,17 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (!Array.isArray(parsed.rows)) throw new Error("Неверный формат файла");
-          state = normalizeState(parsed);
-          await saveAllDaysToDB();
+          const targetYM = /^\d{4}-\d{2}$/.test(parsed.ym) ? parsed.ym : currentYM;
+          const mapByDate = new Map(parsed.rows.map((r) => [r.date, r]));
+          state = {
+            ym: targetYM,
+            goal: Number(parsed.goal ?? DEFAULT_SETTINGS.goal),
+            rateNormal: Number(parsed.rateNormal ?? DEFAULT_SETTINGS.rateNormal),
+            rateRestring: Number(parsed.rateRestring ?? DEFAULT_SETTINGS.rateRestring),
+            rows: buildMonthRows(targetYM, mapByDate)
+          };
+          currentYM = targetYM;
+          await saveMonthStateToDB(state);
           render();
         } catch (err) {
           alert("Ошибка при загрузке JSON: " + err.message);
@@ -1379,7 +1491,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "uchet-naryadov-dekabr-2026.csv";
+      a.download = `uchet-naryadov-${currentYM}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1404,7 +1516,7 @@
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Worksheet ss:Name="Наряды декабрь">
+  <Worksheet ss:Name="Наряды ${monthNameUpper.toLowerCase()}">
     <Table>
       <Row><Cell><Data ss:Type="String">УЧЁТ НАРЯДОВ — ${monthNameUpper} ${year}</Data></Cell></Row>
       <Row>
@@ -1441,22 +1553,16 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `uchet_naryadov_${monthNameUpper.toLowerCase()}_${year}.xls`;
+      a.download = `uchet_naryadov_${currentYM}.xls`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     async function exportExcel() {
       const calc = computeAll();
-      const firstParts = parseDateParts(state.rows[0]?.date, 1);
-      const year = firstParts.year;
-      const monthIndex = firstParts.monthIndex;
-      const daysInMonth = Math.max(state.rows.length, new Date(year, monthIndex + 1, 0).getDate());
-      const monthNamesUpper = [
-        "ЯНВАРЬ", "ФЕВРАЛЬ", "МАРТ", "АПРЕЛЬ", "МАЙ", "ИЮНЬ",
-        "ИЮЛЬ", "АВГУСТ", "СЕНТЯБРЬ", "ОКТЯБРЬ", "НОЯБРЬ", "ДЕКАБРЬ"
-      ];
-      const monthNameUpper = monthNamesUpper[monthIndex] || "ДЕКАБРЬ";
+      const { year, monthIndex } = parseYM(currentYM);
+      const monthNameUpper = MONTH_NAMES_UPPER[monthIndex] || "МЕСЯЦ";
+      const daysInMonth = state.rows.length;
 
       if (!window.ExcelJS) {
         exportOfflineFallbackXLS(calc, monthNameUpper, year);
@@ -1481,7 +1587,8 @@
           right: { style: "thin", color: { argb: "FFD9D9D9" } }
         };
 
-        const wsMain = workbook.addWorksheet("Наряды декабрь");
+        const mainSheetName = `Наряды ${monthNameUpper.toLowerCase()}`;
+        const wsMain = workbook.addWorksheet(mainSheetName);
         wsMain.mergeCells("A1:I1");
         const titleCell = wsMain.getCell("A1");
         titleCell.value = `УЧЁТ НАРЯДОВ — ${monthNameUpper} ${year}`;
@@ -1510,8 +1617,8 @@
 
         const headers = [
           "Дата", "Обычные наряды", "Перетяжки", "Всего нарядов",
-          "За день (%)", "Накоплено (%)", "Фото нарядов (вставить)",
-          "Комментарий", "Осталось до 200%"
+          "За день (%)", "Накоплено (%)", "Фото нарядов",
+          "Комментарий", "Осталось до цели"
         ];
         const headerRow = wsMain.getRow(5);
         headerRow.height = 24;
@@ -1598,7 +1705,7 @@
 
         wsMain.columns = [
           { width: 15 }, { width: 17 }, { width: 14 }, { width: 16 },
-          { width: 14 }, { width: 16 }, { width: 24 }, { width: 28 }, { width: 18 }
+          { width: 14 }, { width: 16 }, { width: 20 }, { width: 28 }, { width: 18 }
         ];
 
         const wsSummary = workbook.addWorksheet("Сводка");
@@ -1610,16 +1717,17 @@
         sumTitle.alignment = { horizontal: "center", vertical: "middle" };
         wsSummary.getRow(1).height = 26;
 
+        const qSheet = `'${mainSheetName.replaceAll("'", "''")}'`;
         const summaryItems = [
-          { label: "Цель (%)", val: { formula: "='Наряды декабрь'!B3" }, fmt: '0.0"%"' },
-          { label: "Обычный наряд (%)", val: { formula: "='Наряды декабрь'!D3" }, fmt: '0.0"%"' },
-          { label: "Перетяжка (%)", val: { formula: "='Наряды декабрь'!F3" }, fmt: '0.0"%"' },
+          { label: "Цель (%)", val: { formula: `=${qSheet}!B3` }, fmt: '0.0"%"' },
+          { label: "Обычный наряд (%)", val: { formula: `=${qSheet}!D3` }, fmt: '0.0"%"' },
+          { label: "Перетяжка (%)", val: { formula: `=${qSheet}!F3` }, fmt: '0.0"%"' },
           { label: "Дней в месяце", val: daysInMonth, fmt: "0" },
-          { label: "Обычных нарядов", val: { formula: `='Наряды декабрь'!B${totalRowNum}` }, fmt: "0" },
-          { label: "Перетяжек", val: { formula: `='Наряды декабрь'!C${totalRowNum}` }, fmt: "0" },
-          { label: "Всего нарядов", val: { formula: `='Наряды декабрь'!D${totalRowNum}` }, fmt: "0" },
-          { label: "Набрано (%)", val: { formula: `='Наряды декабрь'!F${totalRowNum}` }, fmt: '0.0"%"' },
-          { label: "Осталось (%)", val: { formula: `='Наряды декабрь'!I${totalRowNum}` }, fmt: '0.0"%"' },
+          { label: "Обычных нарядов", val: { formula: `=${qSheet}!B${totalRowNum}` }, fmt: "0" },
+          { label: "Перетяжек", val: { formula: `=${qSheet}!C${totalRowNum}` }, fmt: "0" },
+          { label: "Всего нарядов", val: { formula: `=${qSheet}!D${totalRowNum}` }, fmt: "0" },
+          { label: "Набрано (%)", val: { formula: `=${qSheet}!F${totalRowNum}` }, fmt: '0.0"%"' },
+          { label: "Осталось (%)", val: { formula: `=${qSheet}!I${totalRowNum}` }, fmt: '0.0"%"' },
           { label: "Оставшиеся дни", val: calc.remainingDays, fmt: "0" },
           { label: "Нужный темп (%/дн.)", val: Number(calc.requiredPace.toFixed(2)), fmt: '0.00"%"' },
           { label: "Текущий темп (%/раб.дн.)", val: Number(calc.currentPace.toFixed(2)), fmt: '0.00"%"' },
@@ -1649,7 +1757,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `uchet_naryadov_${monthNameUpper.toLowerCase()}_${year}.xlsx`;
+        a.download = `uchet_naryadov_${currentYM}.xlsx`;
         a.click();
         URL.revokeObjectURL(url);
       } catch (err) {
@@ -1660,27 +1768,33 @@
       }
     }
 
+    document.getElementById("monthPicker").addEventListener("change", async (e) => {
+      if (!e.target.value) return;
+      await loadMonth(e.target.value);
+      render();
+    });
+
     document.getElementById("goalInput").addEventListener("change", async (e) => {
       state.goal = Number(e.target.value) || 0;
-      await saveSettingsToDB();
+      await saveMonthMetaToDB(currentYM, state);
       updateSummaryAndTotals(computeAll());
     });
 
     document.getElementById("normalRateInput").addEventListener("change", async (e) => {
       state.rateNormal = Number(e.target.value) || 0;
-      await saveSettingsToDB();
+      await saveMonthMetaToDB(currentYM, state);
       updateSummaryAndTotals(computeAll());
     });
 
     document.getElementById("restringRateInput").addEventListener("change", async (e) => {
       state.rateRestring = Number(e.target.value) || 0;
-      await saveSettingsToDB();
+      await saveMonthMetaToDB(currentYM, state);
       updateSummaryAndTotals(computeAll());
     });
 
     setupAppManifestAndSW();
     (async () => {
-      await initStorage();
+      await loadMonth("2026-12");
       render();
     })();
   </script>
