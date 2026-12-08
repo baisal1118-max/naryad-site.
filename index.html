@@ -6,14 +6,14 @@
   <title>Учёт нарядов — Декабрь 2026</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #263349;
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #22c55e;
-      --border: #334155;
+      --border: #283548;
       --danger: #f87171;
     }
     * { box-sizing: border-box; }
@@ -22,60 +22,65 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.4;
       font-size: 16px;
+      line-height: 1.35;
     }
-    .container {
+    .app {
+      padding: 10px;
       max-width: 100%;
-      margin: 0 auto;
-      padding: 12px;
+    }
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     h1 {
-      margin: 0 0 12px;
-      font-size: 22px;
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 6px;
     }
     button, .file-label {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 14px;
-      transition: 0.15s;
+      font-weight: 500;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
-    button:hover, .file-label:hover {
-      border-color: var(--accent);
-      background: #2e3f5c;
+    button:active, .file-label:active {
+      transform: scale(0.99);
     }
     button.primary {
       background: var(--accent);
-      color: #062033;
+      color: #041826;
       border-color: var(--accent);
-      font-weight: 600;
+      font-weight: 700;
     }
-    button.danger:hover {
-      border-color: var(--danger);
-      color: var(--danger);
+    button.danger {
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.45);
     }
     .settings {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
     }
     .field label {
       display: block;
@@ -89,43 +94,54 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 7px 8px;
-      font-size: 16px;
+      padding: 7px 6px;
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
     }
     .summary {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .stat {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px 10px;
     }
     .stat .label {
       font-size: 13px;
       color: var(--muted);
     }
     .stat .value {
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 700;
-      margin-top: 3px;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
     .progress-wrap {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      font-weight: 600;
+      gap: 8px;
     }
     .progress-bar {
       height: 12px;
       background: var(--bg);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 7px;
     }
     .progress-fill {
       height: 100%;
@@ -146,19 +162,29 @@
     }
     th, td {
       border-bottom: 1px solid var(--border);
-      padding: 6px 4px;
-      text-align: left;
-      font-size: 13.5px;
-      word-wrap: break-word;
-      overflow-wrap: anywhere;
+      padding: 7px 3px;
+      font-size: 14px;
       vertical-align: middle;
     }
     th {
       background: var(--card-2);
-      color: var(--muted);
-      font-weight: 600;
+      color: #cbd5e1;
       font-size: 13px;
-      line-height: 1.25;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+    td.date-cell {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      padding-left: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    td.num {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     td input {
       width: 100%;
@@ -166,57 +192,59 @@
       background: transparent;
       color: var(--text);
       border: 1px solid transparent;
-      border-radius: 5px;
-      padding: 4px 3px;
+      border-radius: 6px;
+      padding: 5px 2px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+    td input.comment-input {
+      text-align: left;
       font-size: 14px;
+      font-weight: 400;
+      padding-left: 4px;
     }
     td input:focus {
       outline: none;
       background: var(--bg);
       border-color: var(--accent);
     }
-    .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
+    .photo-btn {
+      width: 100%;
+      padding: 5px 3px;
+      font-size: 13px;
+      font-weight: 700;
+      justify-content: center;
+      border-radius: 7px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .photo-btn.has-photos {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
     }
     .total-row td {
       background: var(--card-2);
       font-weight: 700;
-      font-size: 14px;
-    }
-    .photo-box {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-    .photo-thumb {
-      width: 28px;
-      height: 28px;
-      object-fit: cover;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .mini-btn {
-      padding: 5px 6px;
-      font-size: 14px;
-      line-height: 1;
+      font-size: 15px;
     }
     .note {
-      margin-top: 12px;
+      margin-top: 10px;
       font-size: 13px;
       color: var(--muted);
     }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.85);
+      background: rgba(2, 6, 23, 0.86);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 50;
+      padding: 12px;
+      z-index: 60;
     }
     .modal-backdrop.open {
       display: flex;
@@ -224,41 +252,93 @@
     .modal-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
-      max-width: 94vw;
+      width: 100%;
+      max-width: 680px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      align-items: center;
     }
-    .modal-card img {
-      max-width: 100%;
-      max-height: 70vh;
-      border-radius: 8px;
-      object-fit: contain;
-    }
-    .modal-actions {
+    .modal-header {
       display: flex;
-      gap: 10px;
-      width: 100%;
       justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+      max-height: 62vh;
+    }
+    .gallery-item {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+    }
+    .gallery-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      padding: 3px 7px;
+      font-size: 13px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+    }
+    .viewer-img {
+      max-width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+      border-radius: 8px;
+      align-self: center;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .empty-gallery {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 10px;
+      font-size: 15px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
-
-    <div class="toolbar">
-      <button class="primary" onclick="exportJSON()">Бэкап (.json)</button>
-      <label class="file-label">
-        Загрузить .json
-        <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
-      </label>
-      <button onclick="exportCSV()">Экспорт (.csv)</button>
-      <button class="danger" onclick="resetToOriginal()">Сброс</button>
+  <div class="app">
+    <div class="header">
+      <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
+      <div class="toolbar">
+        <button class="primary" onclick="exportJSON()">Бэкап (.json)</button>
+        <label class="file-label">
+          Загрузить .json
+          <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
+        </label>
+        <button onclick="exportCSV()">Экспорт (.csv)</button>
+        <button class="danger" onclick="resetToOriginal()">Сброс</button>
+      </div>
     </div>
 
     <div class="settings">
@@ -279,7 +359,7 @@
     <div class="summary" id="summaryCards"></div>
 
     <div class="progress-wrap">
-      <div style="display:flex; justify-content:space-between; font-size:15px; gap:8px;">
+      <div class="progress-top">
         <span>Прогресс цели</span>
         <span id="progressText">0%</span>
       </div>
@@ -291,27 +371,27 @@
     <div class="table-wrap">
       <table>
         <colgroup>
-          <col style="width: 14%;" />
-          <col style="width: 14%;" />
-          <col style="width: 15%;" />
-          <col style="width: 9%;" />
-          <col style="width: 9%;" />
-          <col style="width: 9.5%;" />
-          <col style="width: 9.5%;" />
+          <col style="width: 16%;" />
           <col style="width: 11%;" />
+          <col style="width: 16%;" />
+          <col style="width: 9%;" />
+          <col style="width: 9%;" />
           <col style="width: 10%;" />
+          <col style="width: 9.5%;" />
+          <col style="width: 10.5%;" />
+          <col style="width: 9%;" />
         </colgroup>
         <thead>
           <tr>
             <th>Дата</th>
             <th>Фото</th>
-            <th>Коммент.</th>
-            <th class="num">Об.</th>
-            <th class="num">Пер.</th>
-            <th class="num">Всего</th>
-            <th class="num">День %</th>
-            <th class="num">Накоп. %</th>
-            <th class="num">Ост.</th>
+            <th>Коммент</th>
+            <th>Об</th>
+            <th>Пер</th>
+            <th>Всего</th>
+            <th>День%</th>
+            <th>Накоп%</th>
+            <th>Ост</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -319,22 +399,39 @@
     </div>
 
     <p class="note">
-      Все данные, комментарии и фото сохраняются автоматически в браузере (localStorage). Нажмите на фото, чтобы открыть или удалить его.
+      Нажмите «📷» в нужной строке, чтобы открыть галерею дня и загрузить сразу несколько фото. Всё сохраняется автоматически.
     </p>
   </div>
 
-  <div class="modal-backdrop" id="photoModal" onclick="closePhotoModal(event)">
+  <div class="modal-backdrop" id="galleryModal" onclick="closeGalleryModal()">
     <div class="modal-card" onclick="event.stopPropagation()">
-      <img id="modalImg" src="" alt="Фото наряда" />
-      <div class="modal-actions">
-        <button class="danger" id="modalDeleteBtn">Удалить фото</button>
-        <button onclick="closePhotoModal()">Закрыть</button>
+      <div class="modal-header">
+        <div class="modal-title" id="galleryTitle">Фото за день</div>
+        <label class="file-label primary">
+          + Добавить фото
+          <input type="file" accept="image/*" multiple hidden onchange="addPhotosFromGallery(event)" />
+        </label>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="modal-footer">
+        <span id="galleryCount" style="color: var(--muted); font-size: 14px; align-self: center;"></span>
+        <button onclick="closeGalleryModal()">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="photoViewerModal" onclick="closePhotoViewer()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <img class="viewer-img" id="viewerImg" src="" alt="Фото наряда" />
+      <div class="modal-footer">
+        <button class="danger" id="viewerDeleteBtn">Удалить это фото</button>
+        <button onclick="closePhotoViewer()">Назад к списку</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "naryady_dec_2026_v2";
+    const STORAGE_KEY = "naryady_dec_2026_v3";
 
     const DEFAULT_STATE = {
       goal: 200,
@@ -375,7 +472,8 @@
       ]
     };
 
-    let modalTarget = null;
+    let activeRowIdx = null;
+    let activePhotoIdx = null;
     let state = loadState();
 
     function formatDateDMY(dateStr) {
@@ -410,7 +508,10 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("naryady_dec_2026_v1");
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("naryady_dec_2026_v2") ||
+          localStorage.getItem("naryady_dec_2026_v1");
         if (!raw) return structuredClone(DEFAULT_STATE);
         return normalizeState(JSON.parse(raw));
       } catch {
@@ -422,7 +523,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        alert("Не хватает места в памяти браузера для сохранения фото. Удалите часть старых фото.");
+        alert("Память браузера заполнена фото. Удалите часть старых фото или сделайте Бэкап (.json).");
       }
     }
 
@@ -511,25 +612,27 @@
       tbody.innerHTML = "";
 
       data.computedRows.forEach((r, idx) => {
-        const tr = document.createElement("tr");
-        const thumbs = (r.photos || [])
-          .map((src, pIdx) => `<img class="photo-thumb" src="${src}" title="Открыть фото" onclick="openPhotoModal(${idx}, ${pIdx})" />`)
-          .join("");
+        const photoCount = (r.photos || []).length;
+        const btnClass = photoCount > 0 ? "photo-btn has-photos" : "photo-btn";
+        const btnLabel = photoCount > 0 ? `📷${photoCount}` : "📷";
 
+        const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${r.date}</td>
+          <td class="date-cell">${r.date}</td>
           <td>
-            <div class="photo-box">
-              <label class="file-label mini-btn" title="Добавить фото">
-                📷
-                <input type="file" accept="image/*" multiple hidden onchange="addPhotos(${idx}, event)" />
-              </label>
-              ${thumbs}
-            </div>
+            <button type="button" class="${btnClass}" onclick="openGalleryModal(${idx})" title="Открыть фото за ${r.date}">
+              ${btnLabel}
+            </button>
           </td>
-          <td><input type="text" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, false)" /></td>
-          <td class="num"><input type="number" min="0" step="1" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, false)" onchange="updateCell(${idx}, 'normal', this.value, true)" /></td>
-          <td class="num"><input type="number" min="0" step="1" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, false)" onchange="updateCell(${idx}, 'restring', this.value, true)" /></td>
+          <td>
+            <input class="comment-input" type="text" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, false)" />
+          </td>
+          <td class="num">
+            <input type="number" min="0" step="1" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, false)" onchange="updateCell(${idx}, 'normal', this.value, true)" />
+          </td>
+          <td class="num">
+            <input type="number" min="0" step="1" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, false)" onchange="updateCell(${idx}, 'restring', this.value, true)" />
+          </td>
           <td class="num">${r.totalDay === null ? "" : fmtNum(r.totalDay, 0)}</td>
           <td class="num">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
           <td class="num">${r.cumDisplay === null ? "" : fmtNum(r.cumDisplay, 1)}</td>
@@ -541,7 +644,7 @@
       const totalTr = document.createElement("tr");
       totalTr.className = "total-row";
       totalTr.innerHTML = `
-        <td>ИТОГО</td>
+        <td class="date-cell">ИТОГО</td>
         <td></td>
         <td></td>
         <td class="num">${fmtNum(data.totalNormal, 0)}</td>
@@ -552,6 +655,10 @@
         <td class="num">${fmtNum(data.finalLeft, 1)}</td>
       `;
       tbody.appendChild(totalTr);
+
+      if (activeRowIdx !== null && document.getElementById("galleryModal").classList.contains("open")) {
+        renderGallery();
+      }
     }
 
     function escapeHtml(str) {
@@ -574,7 +681,7 @@
       }
     }
 
-    function compressImageToDataUrl(file, maxSize = 900, quality = 0.72) {
+    function compressImageToDataUrl(file, maxSize = 720, quality = 0.62) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -605,19 +712,58 @@
       });
     }
 
-    async function addPhotos(idx, event) {
+    function openGalleryModal(rowIdx) {
+      activeRowIdx = rowIdx;
+      renderGallery();
+      document.getElementById("galleryModal").classList.add("open");
+    }
+
+    function closeGalleryModal() {
+      activeRowIdx = null;
+      document.getElementById("galleryModal").classList.remove("open");
+    }
+
+    function renderGallery() {
+      if (activeRowIdx === null) return;
+      const row = state.rows[activeRowIdx];
+      const photos = row.photos || [];
+      document.getElementById("galleryTitle").textContent = `Фото — ${row.date}`;
+      document.getElementById("galleryCount").textContent = `Всего фото: ${photos.length}`;
+
+      const grid = document.getElementById("galleryGrid");
+      if (!photos.length) {
+        grid.innerHTML = `<div class="empty-gallery" style="grid-column: 1 / -1;">Фото за этот день пока нет. Нажмите «+ Добавить фото», чтобы выбрать сразу несколько.</div>`;
+        return;
+      }
+
+      grid.innerHTML = photos
+        .map(
+          (src, pIdx) => `
+          <div class="gallery-item">
+            <img src="${src}" alt="Фото ${pIdx + 1}" onclick="openPhotoViewer(${activeRowIdx}, ${pIdx})" />
+            <button type="button" class="gallery-del" onclick="deletePhoto(${activeRowIdx}, ${pIdx})" title="Удалить">✕</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    async function addPhotosFromGallery(event) {
+      if (activeRowIdx === null) return;
       const files = Array.from(event.target.files || []);
       event.target.value = "";
       if (!files.length) return;
 
-      state.rows[idx].photos = state.rows[idx].photos || [];
+      const targetRowIdx = activeRowIdx;
+      state.rows[targetRowIdx].photos = state.rows[targetRowIdx].photos || [];
+
       const converted = await Promise.all(
         files.map((file) => compressImageToDataUrl(file).catch(() => null))
       );
 
       for (const dataUrl of converted) {
         if (dataUrl) {
-          state.rows[idx].photos.push(dataUrl);
+          state.rows[targetRowIdx].photos.push(dataUrl);
         }
       }
 
@@ -625,25 +771,30 @@
       render();
     }
 
-    function openPhotoModal(rowIdx, photoIdx) {
-      const src = state.rows[rowIdx]?.photos?.[photoIdx];
-      if (!src) return;
-      modalTarget = { rowIdx, photoIdx };
-      document.getElementById("modalImg").src = src;
-      document.getElementById("photoModal").classList.add("open");
-    }
-
-    function closePhotoModal() {
-      modalTarget = null;
-      document.getElementById("photoModal").classList.remove("open");
-    }
-
-    document.getElementById("modalDeleteBtn").addEventListener("click", () => {
-      if (!modalTarget) return;
-      const { rowIdx, photoIdx } = modalTarget;
+    function deletePhoto(rowIdx, photoIdx) {
       state.rows[rowIdx].photos.splice(photoIdx, 1);
       saveState();
-      closePhotoModal();
+      render();
+    }
+
+    function openPhotoViewer(rowIdx, photoIdx) {
+      const src = state.rows[rowIdx]?.photos?.[photoIdx];
+      if (!src) return;
+      activePhotoIdx = photoIdx;
+      document.getElementById("viewerImg").src = src;
+      document.getElementById("photoViewerModal").classList.add("open");
+    }
+
+    function closePhotoViewer() {
+      activePhotoIdx = null;
+      document.getElementById("photoViewerModal").classList.remove("open");
+    }
+
+    document.getElementById("viewerDeleteBtn").addEventListener("click", () => {
+      if (activeRowIdx === null || activePhotoIdx === null) return;
+      state.rows[activeRowIdx].photos.splice(activePhotoIdx, 1);
+      saveState();
+      closePhotoViewer();
       render();
     });
 
