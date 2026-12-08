@@ -22,32 +22,36 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.35;
+      font-size: 13px;
     }
     .container {
-      max-width: 1200px;
+      max-width: 100%;
       margin: 0 auto;
-      padding: 20px;
+      padding: 10px;
     }
     h1 {
-      margin: 0 0 16px;
-      font-size: 24px;
+      margin: 0 0 10px;
+      font-size: 18px;
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
     button, .file-label {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 8px;
+      padding: 6px 10px;
+      border-radius: 7px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 12px;
       transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     button:hover, .file-label:hover {
       border-color: var(--accent);
@@ -65,19 +69,19 @@
     }
     .settings {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 18px;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
     }
     .field label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .field input {
       width: 100%;
@@ -85,43 +89,43 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 14px;
+      padding: 5px 6px;
+      font-size: 13px;
     }
     .summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .stat {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
+      border-radius: 10px;
+      padding: 8px 10px;
     }
     .stat .label {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
     }
     .stat .value {
-      font-size: 22px;
+      font-size: 16px;
       font-weight: 700;
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .progress-wrap {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 18px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
     .progress-bar {
-      height: 14px;
+      height: 10px;
       background: var(--bg);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .progress-fill {
       height: 100%;
@@ -132,42 +136,48 @@
     .table-wrap {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow-x: auto;
+      border-radius: 10px;
+      overflow: hidden;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 820px;
+      table-layout: fixed;
     }
     th, td {
       border-bottom: 1px solid var(--border);
-      padding: 8px 10px;
+      padding: 5px 3px;
       text-align: left;
-      font-size: 14px;
+      font-size: 11px;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      vertical-align: middle;
     }
     th {
       background: var(--card-2);
       color: var(--muted);
       font-weight: 600;
-      position: sticky;
-      top: 0;
+      line-height: 1.2;
     }
     td input {
       width: 100%;
+      min-width: 0;
       background: transparent;
       color: var(--text);
       border: 1px solid transparent;
-      border-radius: 5px;
-      padding: 5px 7px;
-      font-size: 14px;
+      border-radius: 4px;
+      padding: 3px 2px;
+      font-size: 11px;
     }
     td input:focus {
       outline: none;
       background: var(--bg);
       border-color: var(--accent);
     }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
     .total-row td {
       background: var(--card-2);
       font-weight: 700;
@@ -175,25 +185,63 @@
     .photo-box {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 3px;
       flex-wrap: wrap;
     }
     .photo-thumb {
-      width: 38px;
-      height: 38px;
+      width: 24px;
+      height: 24px;
       object-fit: cover;
-      border-radius: 6px;
+      border-radius: 4px;
       border: 1px solid var(--border);
       cursor: pointer;
     }
     .mini-btn {
-      padding: 4px 8px;
-      font-size: 12px;
+      padding: 3px 5px;
+      font-size: 11px;
+      line-height: 1;
     }
     .note {
-      margin-top: 14px;
-      font-size: 13px;
+      margin-top: 10px;
+      font-size: 11px;
       color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      max-width: 92vw;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .modal-card img {
+      max-width: 100%;
+      max-height: 68vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      justify-content: space-between;
     }
   </style>
 </head>
@@ -202,13 +250,13 @@
     <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
 
     <div class="toolbar">
-      <button class="primary" onclick="exportJSON()">Скачать резервную копию (.json)</button>
+      <button class="primary" onclick="exportJSON()">Бэкап (.json)</button>
       <label class="file-label">
         Загрузить .json
         <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
       </label>
-      <button onclick="exportCSV()">Экспорт таблицы (.csv)</button>
-      <button class="danger" onclick="resetToOriginal()">Сбросить к исходным данным</button>
+      <button onclick="exportCSV()">Экспорт (.csv)</button>
+      <button class="danger" onclick="resetToOriginal()">Сброс</button>
     </div>
 
     <div class="settings">
@@ -217,7 +265,7 @@
         <input type="number" step="any" id="goalInput" />
       </div>
       <div class="field">
-        <label for="normalRateInput">Обычный наряд (%)</label>
+        <label for="normalRateInput">Обычный (%)</label>
         <input type="number" step="any" id="normalRateInput" />
       </div>
       <div class="field">
@@ -229,8 +277,8 @@
     <div class="summary" id="summaryCards"></div>
 
     <div class="progress-wrap">
-      <div style="display:flex; justify-content:space-between; font-size:14px;">
-        <span>Прогресс выполнения цели</span>
+      <div style="display:flex; justify-content:space-between; font-size:12px; gap:8px;">
+        <span>Прогресс цели</span>
         <span id="progressText">0%</span>
       </div>
       <div class="progress-bar">
@@ -240,17 +288,28 @@
 
     <div class="table-wrap">
       <table>
+        <colgroup>
+          <col style="width: 12.5%;" />
+          <col style="width: 14.5%;" />
+          <col style="width: 15.5%;" />
+          <col style="width: 8.5%;" />
+          <col style="width: 8.5%;" />
+          <col style="width: 9.5%;" />
+          <col style="width: 9.5%;" />
+          <col style="width: 9.5%;" />
+          <col style="width: 8%;" />
+        </colgroup>
         <thead>
           <tr>
             <th>Дата</th>
-            <th class="num">Обычные наряды</th>
-            <th class="num">Перетяжки</th>
-            <th class="num">Всего нарядов</th>
-            <th class="num">За день (%)</th>
-            <th class="num">Накоплено (%)</th>
-            <th>Фото нарядов</th>
-            <th>Комментарий</th>
-            <th class="num">Осталось до цели</th>
+            <th>Фото</th>
+            <th>Коммент.</th>
+            <th class="num">Об.</th>
+            <th class="num">Пер.</th>
+            <th class="num">Всего</th>
+            <th class="num">День %</th>
+            <th class="num">Накоп. %</th>
+            <th class="num">Ост.</th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
@@ -258,66 +317,111 @@
     </div>
 
     <p class="note">
-      Данные автоматически сохраняются в вашем браузере (localStorage). Чтобы открыть таблицу на другом устройстве или поделиться актуальным состоянием в репозитории, используйте кнопку «Скачать резервную копию (.json)» и закоммитьте файл или загрузите его обратно.
+      Все данные, комментарии и фото сохраняются автоматически в браузере (localStorage). Нажмите на фото, чтобы открыть или удалить его.
     </p>
   </div>
 
+  <div class="modal-backdrop" id="photoModal" onclick="closePhotoModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <img id="modalImg" src="" alt="Фото наряда" />
+      <div class="modal-actions">
+        <button class="danger" id="modalDeleteBtn">Удалить фото</button>
+        <button onclick="closePhotoModal()">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "naryady_dec_2026_v1";
+    const STORAGE_KEY = "naryady_dec_2026_v2";
 
     const DEFAULT_STATE = {
       goal: 200,
       rateNormal: 0.8,
       rateRestring: 1.7,
       rows: [
-        { date: "2026-12-01", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "2026-12-02", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "2026-12-03", normal: 12, restring: 0, comment: "", photos: [] },
-        { date: "2026-12-04", normal: 5, restring: 1, comment: "", photos: [] },
-        { date: "2026-12-05", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "2026-12-06", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-07", normal: 7, restring: 0, comment: "", photos: [] },
-        { date: "2026-12-08", normal: 4, restring: 3, comment: "", photos: [] },
-        { date: "2026-12-09", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-10", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-11", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-12", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-13", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-14", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-15", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-16", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-17", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-18", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-19", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-20", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-21", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-22", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-23", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-24", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-25", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-26", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-27", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-28", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-29", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-30", normal: "", restring: "", comment: "", photos: [] },
-        { date: "2026-12-31", normal: "", restring: "", comment: "", photos: [] }
+        { date: "01.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "02.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "03.12.2026", normal: 12, restring: 0, comment: "", photos: [] },
+        { date: "04.12.2026", normal: 5, restring: 1, comment: "", photos: [] },
+        { date: "05.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "06.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "07.12.2026", normal: 7, restring: 0, comment: "", photos: [] },
+        { date: "08.12.2026", normal: 4, restring: 3, comment: "", photos: [] },
+        { date: "09.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "10.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "11.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "12.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "13.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "14.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "15.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "16.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "17.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "18.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "19.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "20.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "21.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "22.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "23.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "24.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "25.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "26.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "27.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "28.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "29.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "30.12.2026", normal: "", restring: "", comment: "", photos: [] },
+        { date: "31.12.2026", normal: "", restring: "", comment: "", photos: [] }
       ]
     };
 
+    let modalTarget = null;
     let state = loadState();
+
+    function formatDateDMY(dateStr) {
+      if (!dateStr) return "";
+      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+      if (isoMatch) {
+        return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+      }
+      return String(dateStr);
+    }
+
+    function normalizeState(rawState) {
+      const base = structuredClone(DEFAULT_STATE);
+      if (!rawState || typeof rawState !== "object") return base;
+      const mergedRows = Array.isArray(rawState.rows)
+        ? rawState.rows.map((r) => ({
+            date: formatDateDMY(r.date),
+            normal: r.normal ?? "",
+            restring: r.restring ?? "",
+            comment: r.comment ?? "",
+            photos: Array.isArray(r.photos) ? r.photos : []
+          }))
+        : base.rows;
+
+      return {
+        goal: Number(rawState.goal ?? base.goal),
+        rateNormal: Number(rawState.rateNormal ?? base.rateNormal),
+        rateRestring: Number(rawState.rateRestring ?? base.rateRestring),
+        rows: mergedRows
+      };
+    }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("naryady_dec_2026_v1");
         if (!raw) return structuredClone(DEFAULT_STATE);
-        return JSON.parse(raw);
+        return normalizeState(JSON.parse(raw));
       } catch {
         return structuredClone(DEFAULT_STATE);
       }
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert("Не хватает места в памяти браузера для сохранения фото. Удалите часть старых фото.");
+      }
     }
 
     function fmtNum(val, decimals = 1) {
@@ -359,6 +463,7 @@
 
         return {
           ...row,
+          date: formatDateDMY(row.date),
           totalDay,
           dayPct,
           cumDisplay,
@@ -389,11 +494,11 @@
 
       document.getElementById("summaryCards").innerHTML = `
         <div class="stat"><div class="label">Цель (%)</div><div class="value">${fmtNum(state.goal, 2)}</div></div>
-        <div class="stat"><div class="label">Обычных нарядов</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
+        <div class="stat"><div class="label">Обычных</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
         <div class="stat"><div class="label">Перетяжек</div><div class="value">${fmtNum(data.totalRestring, 0)}</div></div>
-        <div class="stat"><div class="label">Всего нарядов</div><div class="value">${fmtNum(data.totalOrders, 0)}</div></div>
-        <div class="stat"><div class="label">Набрано (%)</div><div class="value">${fmtNum(data.finalPct, 1)}</div></div>
-        <div class="stat"><div class="label">Осталось (%)</div><div class="value">${fmtNum(data.finalLeft, 1)}</div></div>
+        <div class="stat"><div class="label">Всего</div><div class="value">${fmtNum(data.totalOrders, 0)}</div></div>
+        <div class="stat"><div class="label">Набрано %</div><div class="value">${fmtNum(data.finalPct, 1)}</div></div>
+        <div class="stat"><div class="label">Осталось %</div><div class="value">${fmtNum(data.finalLeft, 1)}</div></div>
       `;
 
       const ratio = state.goal > 0 ? Math.max(0, Math.min(100, (data.finalPct / state.goal) * 100)) : 0;
@@ -406,26 +511,26 @@
       data.computedRows.forEach((r, idx) => {
         const tr = document.createElement("tr");
         const thumbs = (r.photos || [])
-          .map((src, pIdx) => `<img class="photo-thumb" src="${src}" title="Нажмите, чтобы удалить фото" onclick="removePhoto(${idx}, ${pIdx})" />`)
+          .map((src, pIdx) => `<img class="photo-thumb" src="${src}" title="Открыть фото" onclick="openPhotoModal(${idx}, ${pIdx})" />`)
           .join("");
 
         tr.innerHTML = `
           <td>${r.date}</td>
-          <td class="num"><input type="number" min="0" step="1" value="${r.normal}" onchange="updateCell(${idx}, 'normal', this.value)" /></td>
-          <td class="num"><input type="number" min="0" step="1" value="${r.restring}" onchange="updateCell(${idx}, 'restring', this.value)" /></td>
+          <td>
+            <div class="photo-box">
+              <label class="file-label mini-btn" title="Добавить фото">
+                📷
+                <input type="file" accept="image/*" multiple hidden onchange="addPhotos(${idx}, event)" />
+              </label>
+              ${thumbs}
+            </div>
+          </td>
+          <td><input type="text" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, false)" /></td>
+          <td class="num"><input type="number" min="0" step="1" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, false)" onchange="updateCell(${idx}, 'normal', this.value, true)" /></td>
+          <td class="num"><input type="number" min="0" step="1" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, false)" onchange="updateCell(${idx}, 'restring', this.value, true)" /></td>
           <td class="num">${r.totalDay === null ? "" : fmtNum(r.totalDay, 0)}</td>
           <td class="num">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
           <td class="num">${r.cumDisplay === null ? "" : fmtNum(r.cumDisplay, 1)}</td>
-          <td>
-            <div class="photo-box">
-              ${thumbs}
-              <label class="file-label mini-btn">
-                + Фото
-                <input type="file" accept="image/*" multiple hidden onchange="addPhotos(${idx}, event)" />
-              </label>
-            </div>
-          </td>
-          <td><input type="text" value="${escapeHtml(r.comment || "")}" placeholder="Комментарий..." onchange="updateCell(${idx}, 'comment', this.value)" /></td>
           <td class="num">${r.leftDisplay === null ? "" : fmtNum(r.leftDisplay, 1)}</td>
         `;
         tbody.appendChild(tr);
@@ -435,13 +540,13 @@
       totalTr.className = "total-row";
       totalTr.innerHTML = `
         <td>ИТОГО</td>
+        <td></td>
+        <td></td>
         <td class="num">${fmtNum(data.totalNormal, 0)}</td>
         <td class="num">${fmtNum(data.totalRestring, 0)}</td>
         <td class="num">${fmtNum(data.totalOrders, 0)}</td>
         <td class="num">${fmtNum(data.totalDayPct, 1)}</td>
         <td class="num">${fmtNum(data.finalPct, 1)}</td>
-        <td></td>
-        <td></td>
         <td class="num">${fmtNum(data.finalLeft, 1)}</td>
       `;
       tbody.appendChild(totalTr);
@@ -455,37 +560,90 @@
         .replaceAll('"', "&quot;");
     }
 
-    function updateCell(idx, field, val) {
+    function updateCell(idx, field, val, shouldRerender = true) {
       if (field === "comment") {
         state.rows[idx].comment = val;
       } else {
         state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
       }
       saveState();
-      render();
+      if (shouldRerender) {
+        render();
+      }
     }
 
-    function addPhotos(idx, event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-      state.rows[idx].photos = state.rows[idx].photos || [];
-
-      files.forEach((file) => {
+    function compressImageToDataUrl(file, maxSize = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
-          state.rows[idx].photos.push(e.target.result);
-          saveState();
-          render();
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSize || height > maxSize) {
+              if (width > height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
         };
+        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    function removePhoto(rowIdx, photoIdx) {
-      state.rows[rowIdx].photos.splice(photoIdx, 1);
+    async function addPhotos(idx, event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+
+      state.rows[idx].photos = state.rows[idx].photos || [];
+      const converted = await Promise.all(
+        files.map((file) => compressImageToDataUrl(file).catch(() => null))
+      );
+
+      for (const dataUrl of converted) {
+        if (dataUrl) {
+          state.rows[idx].photos.push(dataUrl);
+        }
+      }
+
       saveState();
       render();
     }
+
+    function openPhotoModal(rowIdx, photoIdx) {
+      const src = state.rows[rowIdx]?.photos?.[photoIdx];
+      if (!src) return;
+      modalTarget = { rowIdx, photoIdx };
+      document.getElementById("modalImg").src = src;
+      document.getElementById("photoModal").classList.add("open");
+    }
+
+    function closePhotoModal() {
+      modalTarget = null;
+      document.getElementById("photoModal").classList.remove("open");
+    }
+
+    document.getElementById("modalDeleteBtn").addEventListener("click", () => {
+      if (!modalTarget) return;
+      const { rowIdx, photoIdx } = modalTarget;
+      state.rows[rowIdx].photos.splice(photoIdx, 1);
+      saveState();
+      closePhotoModal();
+      render();
+    });
 
     function resetToOriginal() {
       if (!confirm("Сбросить все изменения к исходным данным файла?")) return;
@@ -506,13 +664,14 @@
 
     function importJSON(event) {
       const file = event.target.files[0];
+      event.target.value = "";
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
           if (!Array.isArray(parsed.rows)) throw new Error("Неверный формат файла");
-          state = parsed;
+          state = normalizeState(parsed);
           saveState();
           render();
         } catch (err) {
@@ -571,4 +730,3 @@
   </script>
 </body>
 </html>
-
