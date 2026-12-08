@@ -3,330 +3,444 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1120" />
-  <title>Учёт нарядов — Декабрь 2026</title>
+  <meta name="theme-color" content="#11161f" />
+  <title>Учёт нарядов</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-2: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --border: #283548;
-      --danger: #f87171;
+      --bg: #11161f;
+      --surface: #18202c;
+      --surface-2: #202a3a;
+      --header-bg: #141b26;
+      --text: #e6edf5;
+      --muted: #93a1b5;
+      --border: #2c384b;
+      --accent: #5b8fb9;
+      --accent-soft: rgba(91, 143, 185, 0.16);
+      --save-bg: #2e6f4e;
+      --save-text: #eefaf3;
+      --row-highlight: rgba(148, 163, 184, 0.11);
+      --col-highlight: rgba(91, 143, 185, 0.09);
+      --danger: #d97777;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: 16px;
-      line-height: 1.35;
+      line-height: 1.4;
     }
+
     .app {
-      padding: 8px;
-      max-width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px;
     }
-    .header {
+
+    .top-bar {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
     }
-    .title-row {
+
+    .title-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
+
     h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 21px;
       font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--text);
     }
+
     .save-status {
-      font-size: 13px;
-      color: var(--accent-2);
-      font-weight: 700;
-      min-height: 18px;
-      white-space: nowrap;
+      font-size: 14px;
+      font-weight: 600;
+      color: #7cc49d;
+      min-height: 20px;
     }
-    .toolbar {
+
+    .period-controls {
+      display: grid;
+      grid-template-columns: 1fr 110px auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select,
+    input[type="number"],
+    input[type="text"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    select:focus,
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
-    button {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    button:active {
-      transform: scale(0.99);
-    }
-    button.primary {
-      background: var(--accent);
-      color: #041826;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-    button.save-btn {
-      background: var(--accent-2);
-      color: #052210;
-      border-color: var(--accent-2);
-      font-weight: 700;
-    }
-    button.danger {
-      color: #fecaca;
-      border-color: rgba(248, 113, 113, 0.45);
-    }
-    .search-box {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 8px;
-    }
-    .search-box input {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg);
+
+    button,
+    .file-btn {
+      background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 15px;
+      padding: 9px 13px;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .search-box input:focus {
-      outline: none;
+
+    button:hover,
+    .file-btn:hover {
       border-color: var(--accent);
+      background: #273447;
     }
-    .settings {
+
+    button.save-btn {
+      background: var(--save-bg);
+      border-color: #3c8a62;
+      color: var(--save-text);
+    }
+
+    button.save-btn:hover {
+      background: #357e59;
+      border-color: #4ea377;
+    }
+
+    button.excel-btn {
+      background: #22384d;
+      border-color: var(--accent);
+      color: #dcebf7;
+    }
+
+    button.danger {
+      color: #f3b5b5;
+      border-color: rgba(217, 119, 119, 0.45);
+    }
+
+    .filter-settings-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      background: var(--card);
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 8px;
+      padding: 10px 12px;
     }
-    .field label {
+
+    .panel label {
       display: block;
       font-size: 13px;
       color: var(--muted);
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
-    .field input {
+
+    .panel input {
       width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 4px;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
-      text-align: center;
     }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+    }
+
     .summary {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
     }
+
     .stat {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px;
+      padding: 10px 12px;
     }
+
     .stat .label {
       font-size: 13px;
       color: var(--muted);
     }
+
     .stat .value {
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 700;
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
-    .progress-wrap {
-      background: var(--card);
+
+    .progress-box {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
     }
-    .progress-top {
+
+    .progress-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 14px;
-      font-weight: 600;
       gap: 8px;
       flex-wrap: wrap;
+      font-size: 15px;
+      font-weight: 600;
     }
-    .progress-bar {
+
+    .progress-track {
       height: 11px;
       background: var(--bg);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 6px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
     }
-    .progress-fill {
+
+    .progress-bar {
       height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
       width: 0%;
+      background: var(--accent);
       transition: width 0.25s ease;
     }
-    .table-wrap {
-      background: var(--card);
+
+    .table-scroller {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      overflow: hidden;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
+
     table {
       width: 100%;
+      min-width: 780px;
       border-collapse: collapse;
-      table-layout: fixed;
     }
-    th, td {
+
+    th,
+    td {
       border-bottom: 1px solid var(--border);
-      padding: 6px 2px;
-      font-size: 13.5px;
+      border-right: 1px solid rgba(44, 56, 75, 0.55);
+      padding: 8px 8px;
+      font-size: 15px;
       vertical-align: middle;
+      transition: background-color 0.12s ease;
     }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
     th {
-      background: var(--card-2);
-      color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.15;
-      overflow: hidden;
-    }
-    td.date-cell {
+      background: var(--header-bg);
+      color: #c6d1e0;
       font-size: 13.5px;
       font-weight: 700;
       text-align: center;
-      padding-left: 2px;
-      padding-right: 2px;
-      font-variant-numeric: tabular-nums;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
     }
-    td.num {
+
+    /* Выделение столбца */
+    th.col-hover,
+    td.col-hover {
+      background: var(--col-highlight);
+    }
+
+    th.col-active,
+    td.col-active {
+      background: var(--accent-soft);
+    }
+
+    /* Выделение строки */
+    tr.data-row:hover td,
+    tr.data-row.row-selected td {
+      background: var(--row-highlight);
+    }
+
+    /* Пересечение выделенной строки и выделенного столбца */
+    tr.data-row:hover td.col-hover,
+    tr.data-row.row-selected td.col-active {
+      background: rgba(91, 143, 185, 0.24);
+    }
+
+    td.date-col {
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      width: 115px;
+    }
+
+    td.photo-col {
+      width: 92px;
+      text-align: center;
+    }
+
+    td.comment-col {
+      min-width: 175px;
+    }
+
+    td.num-col {
       text-align: center;
       font-variant-numeric: tabular-nums;
-      padding-left: 1px;
-      padding-right: 1px;
+      width: 86px;
     }
+
     td input {
       width: 100%;
-      min-width: 0;
       background: transparent;
       color: var(--text);
       border: 1px solid transparent;
       border-radius: 5px;
-      padding: 4px 1px;
-      font-size: 14px;
+      padding: 5px 6px;
+      font-size: 15px;
       font-weight: 600;
       text-align: center;
     }
+
     td input.comment-input {
       text-align: left;
-      font-size: 13.5px;
       font-weight: 400;
-      padding-left: 3px;
     }
+
     td input:focus {
-      outline: none;
       background: var(--bg);
       border-color: var(--accent);
+      outline: none;
     }
-    .photo-btn {
+
+    .photo-trigger {
       width: 100%;
-      padding: 4px 2px;
-      font-size: 12.5px;
+      padding: 6px 8px;
+      font-size: 14px;
       font-weight: 700;
-      justify-content: center;
-      border-radius: 6px;
-      background: var(--card-2);
+      background: var(--surface-2);
       border: 1px solid var(--border);
+      border-radius: 6px;
       color: var(--text);
     }
-    .photo-btn.has-photos {
-      background: rgba(56, 189, 248, 0.16);
+
+    .photo-trigger.has-photos {
       border-color: var(--accent);
-      color: #e0f2fe;
+      background: rgba(91, 143, 185, 0.2);
     }
-    .total-row td {
-      background: var(--card-2);
+
+    tr.total-row td {
+      background: var(--surface-2);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 15.5px;
     }
-    .note {
-      margin-top: 8px;
-      font-size: 13px;
+
+    .hint {
+      margin-top: 10px;
+      font-size: 13.5px;
       color: var(--muted);
     }
 
+    /* Модальные окна */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.86);
+      background: rgba(8, 12, 18, 0.84);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 12px;
-      z-index: 60;
+      padding: 14px;
+      z-index: 50;
     }
+
     .modal-backdrop.open {
       display: flex;
     }
+
     .modal-card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 14px;
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .modal-header {
+
+    .modal-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
+
     .modal-title {
       font-size: 18px;
       font-weight: 700;
     }
-    .gallery-grid {
+
+    .gallery {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 10px;
       overflow-y: auto;
-      padding-right: 2px;
       max-height: 62vh;
     }
-    .gallery-item {
+
+    .photo-tile {
       position: relative;
       aspect-ratio: 1 / 1;
       border-radius: 8px;
@@ -334,300 +448,403 @@
       border: 1px solid var(--border);
       background: var(--bg);
     }
-    .gallery-item img {
+
+    .photo-tile img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
       cursor: pointer;
     }
-    .gallery-del {
+
+    .photo-remove {
       position: absolute;
-      top: 4px;
-      right: 4px;
+      top: 5px;
+      right: 5px;
       padding: 3px 7px;
       font-size: 13px;
-      border-radius: 6px;
-      background: rgba(15, 23, 42, 0.88);
-      border-color: rgba(248, 113, 113, 0.7);
-      color: #fecaca;
+      background: rgba(17, 22, 31, 0.88);
+      border-color: rgba(217, 119, 119, 0.7);
+      color: #f6c4c4;
     }
-    .viewer-img {
+
+    .modal-img {
       max-width: 100%;
       max-height: 68vh;
       object-fit: contain;
-      border-radius: 8px;
       align-self: center;
+      border-radius: 8px;
     }
-    .modal-footer {
+
+    .modal-bottom {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .empty-gallery {
+
+    .empty-msg {
+      grid-column: 1 / -1;
       text-align: center;
       color: var(--muted);
-      padding: 28px 10px;
+      padding: 28px 12px;
       font-size: 15px;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="header">
-      <div class="title-row">
-        <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
+    <div class="top-bar">
+      <div class="title-line">
+        <h1 id="mainTitle">Учёт нарядов — Декабрь 2026</h1>
         <span class="save-status" id="saveStatus"></span>
       </div>
-      <div class="toolbar">
-        <button type="button" class="save-btn" onclick="manualSave()">💾 Сохранить изменения</button>
-        <button type="button" class="primary" onclick="exportExcel()">📊 Скачать файл Excel</button>
+
+      <div class="period-controls">
+        <select id="monthSelect" onchange="changePeriod()">
+          <option value="1">Январь</option>
+          <option value="2">Февраль</option>
+          <option value="3">Март</option>
+          <option value="4">Апрель</option>
+          <option value="5">Май</option>
+          <option value="6">Июнь</option>
+          <option value="7">Июль</option>
+          <option value="8">Август</option>
+          <option value="9">Сентябрь</option>
+          <option value="10">Октябрь</option>
+          <option value="11">Ноябрь</option>
+          <option value="12">Декабрь</option>
+        </select>
+
+        <input
+          type="number"
+          id="yearInput"
+          min="2000"
+          max="2100"
+          value="2026"
+          onchange="changePeriod()"
+        />
+
+        <button type="button" onclick="copyRatesFromPreviousMonth()" title="Перенести цель и ставки в выбранный месяц">
+          Перенести цель и %
+        </button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="save-btn" onclick="manualSave()">Сохранить изменения</button>
+        <button type="button" class="excel-btn" onclick="exportExcelWorkbook()">Скачать файл Excel</button>
       </div>
     </div>
 
-    <div class="search-box">
+    <div class="search-row">
       <input
         type="text"
-        id="dateSearchInput"
+        id="dateSearch"
         placeholder="Поиск по дате (например: 08 или 08.12)..."
-        oninput="handleSearchInput(this.value)"
+        oninput="handleSearch(this.value)"
       />
-      <button type="button" onclick="clearDateSearch()">Сброс</button>
+      <button type="button" onclick="resetSearch()">Сброс</button>
     </div>
 
-    <div class="settings">
-      <div class="field">
+    <div class="filter-settings-grid">
+      <div class="panel">
         <label for="goalInput">Цель (%)</label>
         <input type="number" step="any" id="goalInput" />
       </div>
-      <div class="field">
-        <label for="normalRateInput">Обычный (%)</label>
+      <div class="panel">
+        <label for="normalRateInput">Обычный наряд (%)</label>
         <input type="number" step="any" id="normalRateInput" />
       </div>
-      <div class="field">
+      <div class="panel">
         <label for="restringRateInput">Перетяжка (%)</label>
         <input type="number" step="any" id="restringRateInput" />
       </div>
     </div>
 
-    <div class="summary" id="summaryCards"></div>
+    <div class="summary" id="summaryGrid"></div>
 
-    <div class="progress-wrap">
-      <div class="progress-top">
-        <span>Прогресс цели</span>
-        <span id="progressText">Набрано 0% из 200% (0%)</span>
+    <div class="progress-box">
+      <div class="progress-head">
+        <span>Выполнение цели</span>
+        <span id="progressLabel">Набрано 0% из 200% (0%)</span>
       </div>
-      <div class="progress-bar">
-        <div class="progress-fill" id="progressFill"></div>
+      <div class="progress-track">
+        <div class="progress-bar" id="progressBar"></div>
       </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <colgroup>
-          <col style="width: 10.5%;" />
-          <col style="width: 10.5%;" />
-          <col style="width: 15%;" />
-          <col style="width: 8.5%;" />
-          <col style="width: 8.5%;" />
-          <col style="width: 9.5%;" />
-          <col style="width: 11.5%;" />
-          <col style="width: 13%;" />
-          <col style="width: 14%;" />
-        </colgroup>
+    <div class="table-scroller">
+      <table id="ordersTable">
         <thead>
           <tr>
-            <th>Дата</th>
-            <th>Фото</th>
-            <th>Комм.</th>
-            <th>Об</th>
-            <th>Пер</th>
-            <th>Всего</th>
-            <th>День%</th>
-            <th>Накоп%</th>
-            <th>Ост</th>
+            <th data-col="0">Дата</th>
+            <th data-col="1">Фото</th>
+            <th data-col="2">Комментарий</th>
+            <th data-col="3">Обычные</th>
+            <th data-col="4">Перетяжки</th>
+            <th data-col="5">Всего</th>
+            <th data-col="6">За день %</th>
+            <th data-col="7">Накоплено %</th>
+            <th data-col="8">Осталось</th>
           </tr>
         </thead>
-        <tbody id="tableBody"></tbody>
+        <tbody id="ordersBody"></tbody>
       </table>
     </div>
 
-    <p class="note">
-      Изменения сохраняются автоматически и по кнопке «Сохранить изменения». В файл Excel добавляются и фото дней.
+    <p class="hint">
+      Данные хранятся отдельно для каждого выбранного месяца и года в памяти браузера. При выгрузке в Excel создаётся два листа: «Наряды» и «Фото по дням» (по одной фотографии в ячейке).
     </p>
   </div>
 
-  <div class="modal-backdrop" id="galleryModal" onclick="closeGalleryModal()">
+  <!-- Модальное окно галереи дня -->
+  <div class="modal-backdrop" id="galleryModal" onclick="closeGallery()">
     <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="modal-header">
+      <div class="modal-top">
         <div class="modal-title" id="galleryTitle">Фото за день</div>
-        <label class="file-label primary" style="background: var(--accent); color: #041826; border-color: var(--accent); padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer;">
+        <label class="file-btn excel-btn">
           + Добавить фото
-          <input type="file" accept="image/*" multiple hidden onchange="addPhotosFromGallery(event)" />
+          <input type="file" accept="image/*" multiple hidden onchange="addPhotos(event)" />
         </label>
       </div>
-      <div class="gallery-grid" id="galleryGrid"></div>
-      <div class="modal-footer">
-        <span id="galleryCount" style="color: var(--muted); font-size: 14px; align-self: center;"></span>
-        <button type="button" onclick="closeGalleryModal()">Закрыть</button>
+      <div class="gallery" id="galleryList"></div>
+      <div class="modal-bottom">
+        <span id="galleryInfo" style="color: var(--muted); font-size: 14px;"></span>
+        <button type="button" onclick="closeGallery()">Закрыть</button>
       </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="photoViewerModal" onclick="closePhotoViewer()">
+  <!-- Модальное окно просмотра одного фото -->
+  <div class="modal-backdrop" id="viewerModal" onclick="closeViewer()">
     <div class="modal-card" onclick="event.stopPropagation()">
-      <img class="viewer-img" id="viewerImg" src="" alt="Фото наряда" />
-      <div class="modal-footer">
-        <button type="button" class="danger" id="viewerDeleteBtn">Удалить это фото</button>
-        <button type="button" onclick="closePhotoViewer()">Назад к списку</button>
+      <img class="modal-img" id="viewerImg" src="" alt="Фото наряда" />
+      <div class="modal-bottom">
+        <button type="button" class="danger" onclick="deleteCurrentViewerPhoto()">Удалить фото</button>
+        <button type="button" onclick="closeViewer()">Назад</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "naryady_dec_2026_v4";
+    const STORAGE_PREFIX = "naryady_period_v1_";
+    const LEGACY_KEYS = [
+      "naryady_dec_2026_v4",
+      "naryady_dec_2026_v3",
+      "naryady_dec_2026_v2",
+      "naryady_dec_2026_v1"
+    ];
 
-    const DEFAULT_STATE = {
-      goal: 200,
-      rateNormal: 0.8,
-      rateRestring: 1.7,
-      rows: [
-        { date: "01.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "02.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "03.12.2026", normal: 12, restring: 0, comment: "", photos: [] },
-        { date: "04.12.2026", normal: 5, restring: 1, comment: "", photos: [] },
-        { date: "05.12.2026", normal: 5, restring: 0, comment: "", photos: [] },
-        { date: "06.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "07.12.2026", normal: 7, restring: 0, comment: "", photos: [] },
-        { date: "08.12.2026", normal: 4, restring: 3, comment: "", photos: [] },
-        { date: "09.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "10.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "11.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "12.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "13.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "14.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "15.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "16.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "17.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "18.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "19.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "20.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "21.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "22.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "23.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "24.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "25.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "26.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "27.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "28.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "29.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "30.12.2026", normal: "", restring: "", comment: "", photos: [] },
-        { date: "31.12.2026", normal: "", restring: "", comment: "", photos: [] }
-      ]
+    const MONTH_NAMES = [
+      "",
+      "Январь",
+      "Февраль",
+      "Март",
+      "Апрель",
+      "Май",
+      "Июнь",
+      "Июль",
+      "Август",
+      "Сентябрь",
+      "Октябрь",
+      "Ноябрь",
+      "Декабрь"
+    ];
+
+    const INITIAL_DEC_2026 = {
+      "2026-12-01": { normal: 5, restring: 0, comment: "", photos: [] },
+      "2026-12-02": { normal: 5, restring: 0, comment: "", photos: [] },
+      "2026-12-03": { normal: 12, restring: 0, comment: "", photos: [] },
+      "2026-12-04": { normal: 5, restring: 1, comment: "", photos: [] },
+      "2026-12-05": { normal: 5, restring: 0, comment: "", photos: [] },
+      "2026-12-07": { normal: 7, restring: 0, comment: "", photos: [] },
+      "2026-12-08": { normal: 4, restring: 3, comment: "", photos: [] }
     };
 
+    let currentYear = 2026;
+    let currentMonth = 12;
+    let state = null;
+    let searchTerm = "";
     let activeRowIdx = null;
     let activePhotoIdx = null;
+    let selectedRowIdx = null;
+    let activeColIdx = null;
+    let hoverColIdx = null;
     let statusTimer = null;
-    let searchQuery = "";
-    let state = loadState();
 
-    function showSaveStatus(text) {
-      const el = document.getElementById("saveStatus");
-      if (!el) return;
-      el.textContent = text;
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => {
-        el.textContent = "";
-      }, 2000);
+    function pad2(n) {
+      return String(n).padStart(2, "0");
     }
 
-    function formatDateDMY(dateStr) {
-      if (!dateStr) return "";
-      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
-      if (isoMatch) {
-        return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+    function getDaysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    function getPeriodKey(year, month) {
+      return `${STORAGE_PREFIX}${year}_${pad2(month)}`;
+    }
+
+    function buildDefaultPeriodState(year, month) {
+      const daysCount = getDaysInMonth(year, month);
+      const rows = [];
+      for (let day = 1; day <= daysCount; day++) {
+        const isoDate = `${year}-${pad2(month)}-${pad2(day)}`;
+        const preset = year === 2026 && month === 12 ? INITIAL_DEC_2026[isoDate] : null;
+        rows.push({
+          date: `${pad2(day)}.${pad2(month)}.${year}`,
+          normal: preset ? preset.normal : "",
+          restring: preset ? preset.restring : "",
+          comment: preset ? preset.comment : "",
+          photos: preset ? [...preset.photos] : []
+        });
       }
-      return String(dateStr);
-    }
-
-    function formatShortDate(dateStr) {
-      const full = formatDateDMY(dateStr);
-      const m = /^(\d{2})\.(\d{2})\.\d{4}$/.exec(full);
-      return m ? `${m[1]}.${m[2]}` : full;
-    }
-
-    function normalizeState(rawState) {
-      const base = structuredClone(DEFAULT_STATE);
-      if (!rawState || typeof rawState !== "object") return base;
-      const mergedRows = Array.isArray(rawState.rows)
-        ? rawState.rows.map((r) => ({
-            date: formatDateDMY(r.date),
-            normal: r.normal ?? "",
-            restring: r.restring ?? "",
-            comment: r.comment ?? "",
-            photos: Array.isArray(r.photos) ? r.photos : []
-          }))
-        : base.rows;
-
       return {
-        goal: Number(rawState.goal ?? base.goal),
-        rateNormal: Number(rawState.rateNormal ?? base.rateNormal),
-        rateRestring: Number(rawState.rateRestring ?? base.rateRestring),
-        rows: mergedRows
+        year,
+        month,
+        goal: 200,
+        rateNormal: 0.8,
+        rateRestring: 1.7,
+        rows
       };
     }
 
-    function loadState() {
-      try {
-        const raw =
-          localStorage.getItem(STORAGE_KEY) ||
-          localStorage.getItem("naryady_dec_2026_v3") ||
-          localStorage.getItem("naryady_dec_2026_v2") ||
-          localStorage.getItem("naryady_dec_2026_v1");
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        return normalizeState(JSON.parse(raw));
-      } catch {
-        return structuredClone(DEFAULT_STATE);
+    function migrateLegacyDec2026IfNeeded() {
+      const decKey = getPeriodKey(2026, 12);
+      if (localStorage.getItem(decKey)) return;
+      for (const k of LEGACY_KEYS) {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.rows)) {
+              localStorage.setItem(decKey, JSON.stringify({ ...parsed, year: 2026, month: 12 }));
+              return;
+            }
+          } catch {}
+        }
       }
     }
 
-    function saveState(showFeedback = false) {
+    function loadPeriodState(year, month) {
+      migrateLegacyDec2026IfNeeded();
+      const base = buildDefaultPeriodState(year, month);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        if (showFeedback) {
-          showSaveStatus("Сохранено ✓");
+        const raw = localStorage.getItem(getPeriodKey(year, month));
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        const daysCount = getDaysInMonth(year, month);
+        const byDate = new Map();
+        if (Array.isArray(parsed.rows)) {
+          parsed.rows.forEach((r) => {
+            if (r && r.date) byDate.set(String(r.date), r);
+          });
         }
+        const mergedRows = [];
+        for (let day = 1; day <= daysCount; day++) {
+          const dmy = `${pad2(day)}.${pad2(month)}.${year}`;
+          const saved = byDate.get(dmy);
+          mergedRows.push({
+            date: dmy,
+            normal: saved?.normal ?? "",
+            restring: saved?.restring ?? "",
+            comment: saved?.comment ?? "",
+            photos: Array.isArray(saved?.photos) ? saved.photos : []
+          });
+        }
+        return {
+          year,
+          month,
+          goal: Number(parsed.goal ?? base.goal),
+          rateNormal: Number(parsed.rateNormal ?? base.rateNormal),
+          rateRestring: Number(parsed.rateRestring ?? base.rateRestring),
+          rows: mergedRows
+        };
+      } catch {
+        return base;
+      }
+    }
+
+    function showStatus(msg) {
+      const el = document.getElementById("saveStatus");
+      if (!el) return;
+      el.textContent = msg;
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => {
+        el.textContent = "";
+      }, 2200);
+    }
+
+    function persistState(showMsg = false) {
+      try {
+        localStorage.setItem(getPeriodKey(currentYear, currentMonth), JSON.stringify(state));
+        if (showMsg) showStatus("Сохранено");
         return true;
-      } catch (e) {
-        alert("Память браузера заполнена фото. Удалите часть старых фото.");
+      } catch {
+        alert("Недостаточно места в памяти браузера для сохранения фото.");
         return false;
       }
     }
 
     function manualSave() {
-      const goalVal = Number(document.getElementById("goalInput").value);
-      const normVal = Number(document.getElementById("normalRateInput").value);
-      const restVal = Number(document.getElementById("restringRateInput").value);
-      if (!Number.isNaN(goalVal)) state.goal = goalVal;
-      if (!Number.isNaN(normVal)) state.rateNormal = normVal;
-      if (!Number.isNaN(restVal)) state.rateRestring = restVal;
-
-      if (saveState(true)) {
+      const g = Number(document.getElementById("goalInput").value);
+      const n = Number(document.getElementById("normalRateInput").value);
+      const r = Number(document.getElementById("restringRateInput").value);
+      if (!Number.isNaN(g)) state.goal = g;
+      if (!Number.isNaN(n)) state.rateNormal = n;
+      if (!Number.isNaN(r)) state.rateRestring = r;
+      if (persistState(true)) {
         render();
       }
     }
 
-    function handleSearchInput(val) {
-      searchQuery = String(val || "").trim().toLowerCase();
+    function changePeriod() {
+      persistState(false);
+      const m = Number(document.getElementById("monthSelect").value) || 12;
+      let y = Number(document.getElementById("yearInput").value) || 2026;
+      if (y < 2000) y = 2000;
+      if (y > 2100) y = 2100;
+      currentMonth = m;
+      currentYear = y;
+      document.getElementById("yearInput").value = currentYear;
+      state = loadPeriodState(currentYear, currentMonth);
+      selectedRowIdx = null;
       render();
     }
 
-    function clearDateSearch() {
-      searchQuery = "";
-      const input = document.getElementById("dateSearchInput");
-      if (input) input.value = "";
+    function copyRatesFromPreviousMonth() {
+      let prevMonth = currentMonth - 1;
+      let prevYear = currentYear;
+      if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear -= 1;
+      }
+      try {
+        const raw = localStorage.getItem(getPeriodKey(prevYear, prevMonth));
+        if (!raw) {
+          alert(`Данные за ${MONTH_NAMES[prevMonth]} ${prevYear} не найдены.`);
+          return;
+        }
+        const prev = JSON.parse(raw);
+        state.goal = Number(prev.goal ?? state.goal);
+        state.rateNormal = Number(prev.rateNormal ?? state.rateNormal);
+        state.rateRestring = Number(prev.rateRestring ?? state.rateRestring);
+        persistState(true);
+        render();
+      } catch {
+        alert("Не удалось перенести параметры.");
+      }
+    }
+
+    function handleSearch(val) {
+      searchTerm = String(val || "").trim().toLowerCase();
+      render();
+    }
+
+    function resetSearch() {
+      searchTerm = "";
+      const inp = document.getElementById("dateSearch");
+      if (inp) inp.value = "";
       render();
     }
 
@@ -642,9 +859,9 @@
       let totalOrders = 0;
       let totalDayPct = 0;
       let cumulative = 0;
-      let hasAnyPct = false;
+      let hasPct = false;
 
-      const computedRows = state.rows.map((row, idx) => {
+      const rows = state.rows.map((row, idx) => {
         const nVal = row.normal === "" ? null : Number(row.normal);
         const rVal = row.restring === "" ? null : Number(row.restring);
         const hasInput = (nVal !== null && !Number.isNaN(nVal)) || (rVal !== null && !Number.isNaN(rVal));
@@ -655,36 +872,34 @@
         totalNormal += nNum;
         totalRestring += rNum;
 
-        const totalDay = hasInput ? nNum + rNum : null;
-        if (totalDay !== null) totalOrders += totalDay;
+        const dayTotal = hasInput ? nNum + rNum : null;
+        if (dayTotal !== null) totalOrders += dayTotal;
 
-        const dayPct = totalDay !== null ? nNum * state.rateNormal + rNum * state.rateRestring : null;
+        const dayPct = dayTotal !== null ? nNum * state.rateNormal + rNum * state.rateRestring : null;
         if (dayPct !== null) {
           totalDayPct += dayPct;
           cumulative += dayPct;
-          hasAnyPct = true;
+          hasPct = true;
         }
 
-        const cumDisplay = hasAnyPct ? cumulative : null;
-        const leftDisplay = cumDisplay !== null ? state.goal - cumDisplay : null;
+        const cumPct = hasPct ? cumulative : null;
+        const leftPct = cumPct !== null ? state.goal - cumPct : null;
 
         return {
           ...row,
-          realIdx: idx,
-          date: formatDateDMY(row.date),
-          shortDate: formatShortDate(row.date),
-          totalDay,
+          rowIdx: idx,
+          dayTotal,
           dayPct,
-          cumDisplay,
-          leftDisplay
+          cumPct,
+          leftPct
         };
       });
 
-      const finalPct = hasAnyPct ? cumulative : 0;
+      const finalPct = hasPct ? cumulative : 0;
       const finalLeft = state.goal - finalPct;
 
       return {
-        computedRows,
+        rows,
         totalNormal,
         totalRestring,
         totalOrders,
@@ -694,77 +909,138 @@
       };
     }
 
-    function updateSummaryAndTotalsOnly(data) {
-      document.getElementById("summaryCards").innerHTML = `
+    function renderSummary(data) {
+      document.getElementById("summaryGrid").innerHTML = `
         <div class="stat"><div class="label">Цель (%)</div><div class="value">${fmtNum(state.goal, 2)}</div></div>
-        <div class="stat"><div class="label">Обычных</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
-        <div class="stat"><div class="label">Перетяжек</div><div class="value">${fmtNum(data.totalRestring, 0)}</div></div>
-        <div class="stat"><div class="label">Всего</div><div class="value">${fmtNum(data.totalOrders, 0)}</div></div>
-        <div class="stat"><div class="label">Набрано %</div><div class="value">${fmtNum(data.finalPct, 1)}</div></div>
-        <div class="stat"><div class="label">Осталось %</div><div class="value">${fmtNum(data.finalLeft, 1)}</div></div>
+        <div class="stat"><div class="label">Обычные</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
+        <div class="stat"><div class="label">Перетяжки</div><div class="value">${fmtNum(data.totalRestring, 0)}</div></div>
+        <div class="stat"><div class="label">Всего нарядов</div><div class="value">${fmtNum(data.totalOrders, 0)}</div></div>
+        <div class="stat"><div class="label">Набрано (%)</div><div class="value">${fmtNum(data.finalPct, 1)}</div></div>
+        <div class="stat"><div class="label">Осталось (%)</div><div class="value">${fmtNum(data.finalLeft, 1)}</div></div>
       `;
 
       const ratio = state.goal > 0 ? Math.max(0, Math.min(100, (data.finalPct / state.goal) * 100)) : 0;
-      document.getElementById("progressFill").style.width = ratio + "%";
-      document.getElementById("progressText").textContent = `Набрано ${fmtNum(data.finalPct, 1)}% из ${fmtNum(state.goal, 1)}% (${ratio.toFixed(1)}%)`;
+      document.getElementById("progressBar").style.width = `${ratio}%`;
+      document.getElementById("progressLabel").textContent =
+        `Набрано ${fmtNum(data.finalPct, 1)}% из ${fmtNum(state.goal, 1)}% (${ratio.toFixed(1)}%)`;
+    }
+
+    function applyColumnHighlightClasses() {
+      const table = document.getElementById("ordersTable");
+      if (!table) return;
+      table.querySelectorAll("th, td").forEach((cell) => {
+        cell.classList.remove("col-hover", "col-active");
+        const colIdx = Number(cell.dataset.col);
+        if (hoverColIdx !== null && colIdx === hoverColIdx) {
+          cell.classList.add("col-hover");
+        }
+        if (activeColIdx !== null && colIdx === activeColIdx) {
+          cell.classList.add("col-active");
+        }
+      });
+    }
+
+    function setActiveColumn(colIdx, rowIdx = null) {
+      activeColIdx = colIdx;
+      if (rowIdx !== null) selectedRowIdx = rowIdx;
+      applyColumnHighlightClasses();
+      document.querySelectorAll("tr.data-row").forEach((tr) => {
+        tr.classList.toggle("row-selected", Number(tr.dataset.row) === selectedRowIdx);
+      });
     }
 
     function render() {
+      document.getElementById("mainTitle").textContent =
+        `Учёт нарядов — ${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      document.getElementById("monthSelect").value = String(currentMonth);
+
       const activeEl = document.activeElement;
       const activeId = activeEl?.id;
       const activeRowAttr = activeEl?.dataset?.row;
       const activeFieldAttr = activeEl?.dataset?.field;
 
+      if (activeId !== "yearInput") document.getElementById("yearInput").value = currentYear;
       if (activeId !== "goalInput") document.getElementById("goalInput").value = state.goal;
       if (activeId !== "normalRateInput") document.getElementById("normalRateInput").value = state.rateNormal;
       if (activeId !== "restringRateInput") document.getElementById("restringRateInput").value = state.rateRestring;
 
       const data = computeAll();
-      updateSummaryAndTotalsOnly(data);
+      renderSummary(data);
 
-      const visibleRows = searchQuery
-        ? data.computedRows.filter(
-            (r) =>
-              r.date.toLowerCase().includes(searchQuery) ||
-              r.shortDate.toLowerCase().includes(searchQuery)
-          )
-        : data.computedRows;
+      const filteredRows = searchTerm
+        ? data.rows.filter((r) => r.date.toLowerCase().includes(searchTerm))
+        : data.rows;
 
-      const tbody = document.getElementById("tableBody");
+      const tbody = document.getElementById("ordersBody");
       tbody.innerHTML = "";
 
-      if (!visibleRows.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--muted);">Дата не найдена</td></tr>`;
+      if (!filteredRows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--muted);">По указанной дате записей не найдено</td></tr>`;
         return;
       }
 
-      visibleRows.forEach((r) => {
-        const idx = r.realIdx;
-        const photoCount = (r.photos || []).length;
-        const btnClass = photoCount > 0 ? "photo-btn has-photos" : "photo-btn";
-        const btnLabel = photoCount > 0 ? `📷${photoCount}` : "📷";
+      filteredRows.forEach((r) => {
+        const idx = r.rowIdx;
+        const count = (r.photos || []).length;
+        const btnClass = count > 0 ? "photo-trigger has-photos" : "photo-trigger";
+        const btnText = count > 0 ? `Фото (${count})` : "Фото";
+        const rowSelectedClass = selectedRowIdx === idx ? " row-selected" : "";
 
         const tr = document.createElement("tr");
+        tr.className = `data-row${rowSelectedClass}`;
+        tr.dataset.row = String(idx);
+        tr.onclick = () => {
+          selectedRowIdx = idx;
+          document.querySelectorAll("tr.data-row").forEach((el) => {
+            el.classList.toggle("row-selected", Number(el.dataset.row) === selectedRowIdx);
+          });
+        };
+
         tr.innerHTML = `
-          <td class="date-cell" title="${r.date}">${r.shortDate}</td>
-          <td>
-            <button type="button" class="${btnClass}" onclick="openGalleryModal(${idx})" title="Открыть фото за ${r.date}">
-              ${btnLabel}
-            </button>
+          <td class="date-col" data-col="0">${r.date}</td>
+          <td class="photo-col" data-col="1">
+            <button type="button" class="${btnClass}" onfocus="setActiveColumn(1, ${idx})" onclick="openGallery(${idx})">${btnText}</button>
           </td>
-          <td>
-            <input class="comment-input" type="text" data-row="${idx}" data-field="comment" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, true)" />
+          <td class="comment-col" data-col="2">
+            <input
+              type="text"
+              class="comment-input"
+              data-row="${idx}"
+              data-field="comment"
+              value="${escapeHtml(r.comment || "")}"
+              placeholder="Комментарий..."
+              onfocus="setActiveColumn(2, ${idx})"
+              oninput="updateRowField(${idx}, 'comment', this.value)"
+            />
           </td>
-          <td class="num">
-            <input type="number" min="0" step="1" data-row="${idx}" data-field="normal" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, true)" />
+          <td class="num-col" data-col="3">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              data-row="${idx}"
+              data-field="normal"
+              value="${r.normal}"
+              onfocus="setActiveColumn(3, ${idx})"
+              oninput="updateRowField(${idx}, 'normal', this.value)"
+            />
           </td>
-          <td class="num">
-            <input type="number" min="0" step="1" data-row="${idx}" data-field="restring" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, true)" />
+          <td class="num-col" data-col="4">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              data-row="${idx}"
+              data-field="restring"
+              value="${r.restring}"
+              onfocus="setActiveColumn(4, ${idx})"
+              oninput="updateRowField(${idx}, 'restring', this.value)"
+            />
           </td>
-          <td class="num">${r.totalDay === null ? "" : fmtNum(r.totalDay, 0)}</td>
-          <td class="num">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
-          <td class="num">${r.cumDisplay === null ? "" : fmtNum(r.cumDisplay, 1)}</td>
-          <td class="num">${r.leftDisplay === null ? "" : fmtNum(r.leftDisplay, 1)}</td>
+          <td class="num-col" data-col="5">${r.dayTotal === null ? "" : fmtNum(r.dayTotal, 0)}</td>
+          <td class="num-col" data-col="6">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
+          <td class="num-col" data-col="7">${r.cumPct === null ? "" : fmtNum(r.cumPct, 1)}</td>
+          <td class="num-col" data-col="8">${r.leftPct === null ? "" : fmtNum(r.leftPct, 1)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -772,26 +1048,42 @@
       const totalTr = document.createElement("tr");
       totalTr.className = "total-row";
       totalTr.innerHTML = `
-        <td class="date-cell">ИТОГ</td>
-        <td></td>
-        <td></td>
-        <td class="num">${fmtNum(data.totalNormal, 0)}</td>
-        <td class="num">${fmtNum(data.totalRestring, 0)}</td>
-        <td class="num">${fmtNum(data.totalOrders, 0)}</td>
-        <td class="num">${fmtNum(data.totalDayPct, 1)}</td>
-        <td class="num">${fmtNum(data.finalPct, 1)}</td>
-        <td class="num">${fmtNum(data.finalLeft, 1)}</td>
+        <td class="date-col" data-col="0">ИТОГО</td>
+        <td class="photo-col" data-col="1"></td>
+        <td class="comment-col" data-col="2"></td>
+        <td class="num-col" data-col="3">${fmtNum(data.totalNormal, 0)}</td>
+        <td class="num-col" data-col="4">${fmtNum(data.totalRestring, 0)}</td>
+        <td class="num-col" data-col="5">${fmtNum(data.totalOrders, 0)}</td>
+        <td class="num-col" data-col="6">${fmtNum(data.totalDayPct, 1)}</td>
+        <td class="num-col" data-col="7">${fmtNum(data.finalPct, 1)}</td>
+        <td class="num-col" data-col="8">${fmtNum(data.finalLeft, 1)}</td>
       `;
       tbody.appendChild(totalTr);
 
-      if (activeRowAttr !== undefined && activeFieldAttr !== undefined) {
-        const restoreInput = tbody.querySelector(`input[data-row="${activeRowAttr}"][data-field="${activeFieldAttr}"]`);
-        if (restoreInput && document.activeElement !== restoreInput) {
-          restoreInput.focus();
-          const len = restoreInput.value.length;
-          if (typeof restoreInput.setSelectionRange === "function") {
-            try { restoreInput.setSelectionRange(len, len); } catch {}
+      tbody.querySelectorAll("th, td").forEach((cell) => {
+        const colIdx = Number(cell.dataset.col);
+        cell.onmouseenter = () => {
+          hoverColIdx = colIdx;
+          applyColumnHighlightClasses();
+        };
+        cell.onmouseleave = () => {
+          if (hoverColIdx === colIdx) {
+            hoverColIdx = null;
+            applyColumnHighlightClasses();
           }
+        };
+      });
+
+      applyColumnHighlightClasses();
+
+      if (activeRowAttr !== undefined && activeFieldAttr !== undefined) {
+        const target = tbody.querySelector(`input[data-row="${activeRowAttr}"][data-field="${activeFieldAttr}"]`);
+        if (target && document.activeElement !== target) {
+          target.focus();
+          const len = target.value.length;
+          try {
+            target.setSelectionRange(len, len);
+          } catch {}
         }
       }
 
@@ -808,32 +1100,30 @@
         .replaceAll('"', "&quot;");
     }
 
-    function updateCell(idx, field, val, shouldRerender = true) {
+    function updateRowField(idx, field, val) {
       if (field === "comment") {
         state.rows[idx].comment = val;
       } else {
         state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
       }
-      saveState(false);
-      if (shouldRerender) {
-        render();
-      }
+      persistState(false);
+      render();
     }
 
-    function compressImageToDataUrl(file, maxSize = 720, quality = 0.62) {
+    function compressPhoto(file, maxSide = 700, quality = 0.62) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
             let { width, height } = img;
-            if (width > maxSize || height > maxSize) {
+            if (width > maxSide || height > maxSide) {
               if (width > height) {
-                height = Math.round((height * maxSize) / width);
-                width = maxSize;
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
               } else {
-                width = Math.round((width * maxSize) / height);
-                height = maxSize;
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
               }
             }
             const canvas = document.createElement("canvas");
@@ -851,13 +1141,14 @@
       });
     }
 
-    function openGalleryModal(rowIdx) {
+    function openGallery(rowIdx) {
       activeRowIdx = rowIdx;
+      selectedRowIdx = rowIdx;
       renderGallery();
       document.getElementById("galleryModal").classList.add("open");
     }
 
-    function closeGalleryModal() {
+    function closeGallery() {
       activeRowIdx = null;
       document.getElementById("galleryModal").classList.remove("open");
     }
@@ -866,175 +1157,182 @@
       if (activeRowIdx === null) return;
       const row = state.rows[activeRowIdx];
       const photos = row.photos || [];
-      document.getElementById("galleryTitle").textContent = `Фото — ${row.date}`;
-      document.getElementById("galleryCount").textContent = `Всего фото: ${photos.length}`;
+      document.getElementById("galleryTitle").textContent = `Фотографии — ${row.date}`;
+      document.getElementById("galleryInfo").textContent = `Всего фото за день: ${photos.length}`;
 
-      const grid = document.getElementById("galleryGrid");
+      const list = document.getElementById("galleryList");
       if (!photos.length) {
-        grid.innerHTML = `<div class="empty-gallery" style="grid-column: 1 / -1;">Фото за этот день пока нет. Нажмите «+ Добавить фото», чтобы выбрать сразу несколько.</div>`;
+        list.innerHTML = `<div class="empty-msg">Фотографий за этот день нет. Нажмите «+ Добавить фото» для выбора одного или нескольких снимков.</div>`;
         return;
       }
 
-      grid.innerHTML = photos
+      list.innerHTML = photos
         .map(
           (src, pIdx) => `
-          <div class="gallery-item">
-            <img src="${src}" alt="Фото ${pIdx + 1}" onclick="openPhotoViewer(${activeRowIdx}, ${pIdx})" />
-            <button type="button" class="gallery-del" onclick="deletePhoto(${activeRowIdx}, ${pIdx})" title="Удалить">✕</button>
+          <div class="photo-tile">
+            <img src="${src}" alt="Фото ${pIdx + 1}" onclick="openViewer(${activeRowIdx}, ${pIdx})" />
+            <button type="button" class="photo-remove" onclick="deletePhoto(${activeRowIdx}, ${pIdx})">✕</button>
           </div>
         `
         )
         .join("");
     }
 
-    async function addPhotosFromGallery(event) {
+    async function addPhotos(event) {
       if (activeRowIdx === null) return;
       const files = Array.from(event.target.files || []);
       event.target.value = "";
       if (!files.length) return;
 
-      const targetRowIdx = activeRowIdx;
-      state.rows[targetRowIdx].photos = state.rows[targetRowIdx].photos || [];
-
-      const converted = await Promise.all(
-        files.map((file) => compressImageToDataUrl(file).catch(() => null))
-      );
-
-      for (const dataUrl of converted) {
-        if (dataUrl) {
-          state.rows[targetRowIdx].photos.push(dataUrl);
-        }
+      const targetIdx = activeRowIdx;
+      state.rows[targetIdx].photos = state.rows[targetIdx].photos || [];
+      const items = await Promise.all(files.map((f) => compressPhoto(f).catch(() => null)));
+      for (const dataUrl of items) {
+        if (dataUrl) state.rows[targetIdx].photos.push(dataUrl);
       }
-
-      saveState(true);
+      persistState(true);
       render();
     }
 
     function deletePhoto(rowIdx, photoIdx) {
       state.rows[rowIdx].photos.splice(photoIdx, 1);
-      saveState(true);
+      persistState(true);
       render();
     }
 
-    function openPhotoViewer(rowIdx, photoIdx) {
+    function openViewer(rowIdx, photoIdx) {
       const src = state.rows[rowIdx]?.photos?.[photoIdx];
       if (!src) return;
       activePhotoIdx = photoIdx;
       document.getElementById("viewerImg").src = src;
-      document.getElementById("photoViewerModal").classList.add("open");
+      document.getElementById("viewerModal").classList.add("open");
     }
 
-    function closePhotoViewer() {
+    function closeViewer() {
       activePhotoIdx = null;
-      document.getElementById("photoViewerModal").classList.remove("open");
+      document.getElementById("viewerModal").classList.remove("open");
     }
 
-    document.getElementById("viewerDeleteBtn").addEventListener("click", () => {
+    function deleteCurrentViewerPhoto() {
       if (activeRowIdx === null || activePhotoIdx === null) return;
       state.rows[activeRowIdx].photos.splice(activePhotoIdx, 1);
-      saveState(true);
-      closePhotoViewer();
+      persistState(true);
+      closeViewer();
       render();
-    });
+    }
 
-    function exportExcel() {
+    function exportExcelWorkbook() {
+      if (typeof XLSX === "undefined") {
+        alert("Не удалось загрузить модуль Excel (проверьте подключение к интернету).");
+        return;
+      }
+
       const data = computeAll();
+      const wb = XLSX.utils.book_new();
 
-      const rowsHtml = data.computedRows
-        .map((r) => {
-          const imgsHtml = (r.photos || [])
-            .map(
-              (src) =>
-                `<img src="${src}" width="90" height="90" style="width:90px;height:90px;object-fit:cover;margin:3px;border:1px solid #cbd5e1;" />`
-            )
-            .join("");
+      // Лист 1: Наряды
+      const mainSheetRows = [
+        [
+          "Дата",
+          "Обычные наряды",
+          "Перетяжки",
+          "Всего нарядов",
+          "За день (%)",
+          "Накоплено (%)",
+          "Осталось (%)",
+          "Кол-во фото",
+          "Комментарий"
+        ]
+      ];
 
-          return `
-            <tr>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${escapeHtml(r.date)}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.normal === "" ? "" : escapeHtml(r.normal)}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.restring === "" ? "" : escapeHtml(r.restring)}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.totalDay === null ? "" : escapeHtml(fmtNum(r.totalDay, 0))}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.dayPct === null ? "" : escapeHtml(fmtNum(r.dayPct, 1))}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.cumDisplay === null ? "" : escapeHtml(fmtNum(r.cumDisplay, 1))}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.leftDisplay === null ? "" : escapeHtml(fmtNum(r.leftDisplay, 1))}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;vertical-align:middle;">${escapeHtml(r.comment || "")}</td>
-              <td style="border:1px solid #cbd5e1;padding:6px;vertical-align:middle;">${imgsHtml}</td>
-            </tr>
-          `;
-        })
-        .join("");
+      data.rows.forEach((r) => {
+        mainSheetRows.push([
+          r.date,
+          r.normal === "" ? "" : Number(r.normal),
+          r.restring === "" ? "" : Number(r.restring),
+          r.dayTotal === null ? "" : Number(fmtNum(r.dayTotal, 0)),
+          r.dayPct === null ? "" : Number(fmtNum(r.dayPct, 1)),
+          r.cumPct === null ? "" : Number(fmtNum(r.cumPct, 1)),
+          r.leftPct === null ? "" : Number(fmtNum(r.leftPct, 1)),
+          (r.photos || []).length,
+          r.comment || ""
+        ]);
+      });
 
-      const htmlDoc = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:x="urn:schemas-microsoft-com:office:excel"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="utf-8" />
-        </head>
-        <body>
-          <h3>Учёт нарядов — Декабрь 2026</h3>
-          <p>Цель: ${escapeHtml(fmtNum(state.goal, 2))}% | Набрано: ${escapeHtml(fmtNum(data.finalPct, 1))}% | Осталось: ${escapeHtml(fmtNum(data.finalLeft, 1))}%</p>
-          <table style="border-collapse:collapse;width:100%;">
-            <thead>
-              <tr style="background:#e2e8f0;font-weight:bold;">
-                <th style="border:1px solid #94a3b8;padding:8px;">Дата</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Обычные</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Перетяжки</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Всего</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">За день (%)</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Накоплено (%)</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Осталось (%)</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Комментарий</th>
-                <th style="border:1px solid #94a3b8;padding:8px;">Фотографии дней</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-              <tr style="background:#e2e8f0;font-weight:bold;">
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">ИТОГО</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalNormal, 0))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalRestring, 0))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalOrders, 0))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalDayPct, 1))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.finalPct, 1))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.finalLeft, 1))}</td>
-                <td style="border:1px solid #94a3b8;padding:8px;"></td>
-                <td style="border:1px solid #94a3b8;padding:8px;"></td>
-              </tr>
-            </tbody>
-          </table>
-        </body>
-        </html>
-      `;
+      mainSheetRows.push([
+        "ИТОГО",
+        Number(fmtNum(data.totalNormal, 0)),
+        Number(fmtNum(data.totalRestring, 0)),
+        Number(fmtNum(data.totalOrders, 0)),
+        Number(fmtNum(data.totalDayPct, 1)),
+        Number(fmtNum(data.finalPct, 1)),
+        Number(fmtNum(data.finalLeft, 1)),
+        data.rows.reduce((acc, r) => acc + (r.photos ? r.photos.length : 0), 0),
+        ""
+      ]);
 
-      const blob = new Blob(["\uFEFF" + htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "uchet-naryadov-dekabr-2026.xls";
-      a.click();
-      URL.revokeObjectURL(url);
+      const wsMain = XLSX.utils.aoa_to_sheet(mainSheetRows);
+      wsMain["!cols"] = [
+        { wch: 14 },
+        { wch: 15 },
+        { wch: 13 },
+        { wch: 15 },
+        { wch: 13 },
+        { wch: 15 },
+        { wch: 14 },
+        { wch: 13 },
+        { wch: 28 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsMain, "Наряды");
+
+      // Лист 2: Фото по дням — в каждой ячейке по одной фотографии
+      const maxPhotos = Math.max(1, ...data.rows.map((r) => (r.photos || []).length));
+      const photoHeaders = ["Дата"];
+      for (let i = 1; i <= maxPhotos; i++) {
+        photoHeaders.push(`Фото ${i}`);
+      }
+
+      const photoRows = [photoHeaders];
+      data.rows.forEach((r) => {
+        const rowArr = [r.date];
+        const photos = r.photos || [];
+        for (let i = 0; i < maxPhotos; i++) {
+          rowArr.push(photos[i] || "");
+        }
+        photoRows.push(rowArr);
+      });
+
+      const wsPhotos = XLSX.utils.aoa_to_sheet(photoRows);
+      const photoCols = [{ wch: 14 }];
+      for (let i = 0; i < maxPhotos; i++) {
+        photoCols.push({ wch: 36 });
+      }
+      wsPhotos["!cols"] = photoCols;
+      XLSX.utils.book_append_sheet(wb, wsPhotos, "Фото по дням");
+
+      const fileName = `uchet-naryadov-${pad2(currentMonth)}-${currentYear}.xlsx`;
+      XLSX.writeFile(wb, fileName);
     }
 
     document.getElementById("goalInput").addEventListener("input", (e) => {
       state.goal = Number(e.target.value) || 0;
-      saveState(false);
-      updateSummaryAndTotalsOnly(computeAll());
+      persistState(false);
+      render();
     });
 
     document.getElementById("normalRateInput").addEventListener("input", (e) => {
       state.rateNormal = Number(e.target.value) || 0;
-      saveState(false);
+      persistState(false);
       render();
     });
 
     document.getElementById("restringRateInput").addEventListener("input", (e) => {
       state.rateRestring = Number(e.target.value) || 0;
-      saveState(false);
+      persistState(false);
       render();
     });
 
+    state = loadPeriodState(currentYear, currentMonth);
     render();
   </script>
 </body>
