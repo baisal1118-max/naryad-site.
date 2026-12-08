@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Учёт нарядов" />
   <title>Учёт нарядов — Декабрь 2026</title>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
@@ -441,7 +446,7 @@
     <div class="header">
       <div class="title-row">
         <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
-        <span class="storage-badge" id="storageStatus">IndexedDB</span>
+        <span class="storage-badge" id="storageStatus">IndexedDB (по дням)</span>
       </div>
       <div class="toolbar">
         <button id="exportExcelBtn" class="excel-btn" type="button" onclick="exportExcel()">📊 Сохранить как файл Excel</button>
@@ -526,7 +531,7 @@
     </div>
 
     <p class="note">
-      Кнопки «- / +» меняют значение сразу, ввод с клавиатуры обновляет расчёты без сброса фокуса. Фото хранятся в IndexedDB.
+      Чтобы добавить ярлык на экран телефона: откройте страницу через HTTP/HTTPS и выберите в меню браузера «Добавить на экран «Домой»» или «Установить приложение».
     </p>
   </div>
 
@@ -559,10 +564,11 @@
 
   <script>
     const LEGACY_STORAGE_KEY = "naryady_dec_2026_v3";
-    const DB_NAME = "NaryadyTrackerDB";
+    const DB_NAME = "NaryadyTrackerDailyDB";
     const DB_VERSION = 1;
-    const STORE_NAME = "app_state";
-    const STATE_RECORD_KEY = "december_2026";
+    const STORE_DAYS = "daily_records";
+    const STORE_META = "meta_settings";
+    const SETTINGS_KEY = "month_settings";
 
     const DEFAULT_STATE = {
       goal: 200,
@@ -609,6 +615,35 @@
     let state = structuredClone(DEFAULT_STATE);
     let dbPromise = null;
 
+    function setupAppManifest() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1f4e78"/><text x="96" y="118" font-size="82" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold">Н</text></svg>`;
+        const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+
+        const appleIconLink = document.createElement("link");
+        appleIconLink.rel = "apple-touch-icon";
+        appleIconLink.href = iconUrl;
+        document.head.appendChild(appleIconLink);
+
+        const manifest = {
+          name: "Учёт нарядов — Декабрь 2026",
+          short_name: "Учёт нарядов",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#0b1120",
+          theme_color: "#0b1120",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestLink = document.createElement("link");
+        manifestLink.rel = "manifest";
+        manifestLink.href = URL.createObjectURL(blob);
+        document.head.appendChild(manifestLink);
+      } catch {}
+    }
+
     function openDB() {
       if (dbPromise) return dbPromise;
       dbPromise = new Promise((resolve, reject) => {
@@ -619,8 +654,11 @@
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME);
+          if (!db.objectStoreNames.contains(STORE_DAYS)) {
+            db.createObjectStore(STORE_DAYS, { keyPath: "date" });
+          }
+          if (!db.objectStoreNames.contains(STORE_META)) {
+            db.createObjectStore(STORE_META);
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -629,26 +667,91 @@
       return dbPromise;
     }
 
-    async function idbGet(key) {
+    async function idbGetAllDays() {
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, "readonly");
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.get(key);
-        req.onsuccess = () => resolve(req.result);
+        const tx = db.transaction(STORE_DAYS, "readonly");
+        const req = tx.objectStore(STORE_DAYS).getAll();
+        req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function idbSet(key, val) {
+    async function idbGetSettings() {
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, "readwrite");
-        const store = tx.objectStore(STORE_NAME);
-        const req = store.put(val, key);
-        req.onsuccess = () => resolve();
+        const tx = db.transaction(STORE_META, "readonly");
+        const req = tx.objectStore(STORE_META).get(SETTINGS_KEY);
+        req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
       });
+    }
+
+    // Сохранение настроек месяца
+    async function saveSettingsToDB() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_META, "readwrite");
+          tx.objectStore(STORE_META).put({
+            goal: state.goal,
+            rateNormal: state.rateNormal,
+            rateRestring: state.rateRestring
+          }, SETTINGS_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.error("Ошибка сохранения настроек в IndexedDB:", e);
+      }
+    }
+
+    // Сохранение отдельного дня в IndexedDB по его дате
+    async function saveDayToDB(row) {
+      try {
+        const db = await openDB();
+        const record = {
+          date: formatDateDMY(row.date),
+          normal: row.normal ?? "",
+          restring: row.restring ?? "",
+          comment: row.comment ?? "",
+          photos: Array.isArray(row.photos) ? row.photos : []
+        };
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_DAYS, "readwrite");
+          tx.objectStore(STORE_DAYS).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.error("Ошибка сохранения дня в IndexedDB:", e);
+      }
+    }
+
+    // Сохранение всего состояния по дням (при сбросе или импорте)
+    async function saveAllDaysToDB() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_DAYS, "readwrite");
+          const store = tx.objectStore(STORE_DAYS);
+          store.clear();
+          for (const row of state.rows) {
+            store.put({
+              date: formatDateDMY(row.date),
+              normal: row.normal ?? "",
+              restring: row.restring ?? "",
+              comment: row.comment ?? "",
+              photos: Array.isArray(row.photos) ? row.photos : []
+            });
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        await saveSettingsToDB();
+      } catch (e) {
+        console.error("Ошибка пакетного сохранения в IndexedDB:", e);
+      }
     }
 
     function readLegacyLocalStorage() {
@@ -672,38 +775,73 @@
       } catch {}
     }
 
+    function readLegacySingleDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) return resolve(null);
+        const req = indexedDB.open("NaryadyTrackerDB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("app_state")) {
+            db.createObjectStore("app_state");
+          }
+        };
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("app_state")) return resolve(null);
+          const tx = db.transaction("app_state", "readonly");
+          const getReq = tx.objectStore("app_state").get("december_2026");
+          getReq.onsuccess = () => resolve(getReq.result || null);
+          getReq.onerror = () => resolve(null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
     async function initStorage() {
       const statusEl = document.getElementById("storageStatus");
       try {
-        const saved = await idbGet(STATE_RECORD_KEY);
-        if (saved) {
-          state = normalizeState(saved);
-          statusEl.textContent = "IndexedDB • активно";
+        const [savedDays, savedSettings] = await Promise.all([idbGetAllDays(), idbGetSettings()]);
+        if (savedDays.length > 0 || savedSettings) {
+          const dayMap = new Map(savedDays.map((d) => [formatDateDMY(d.date), d]));
+          const base = structuredClone(DEFAULT_STATE);
+          const mergedRows = base.rows.map((defRow) => {
+            const found = dayMap.get(defRow.date);
+            return found
+              ? {
+                  date: defRow.date,
+                  normal: found.normal ?? "",
+                  restring: found.restring ?? "",
+                  comment: found.comment ?? "",
+                  photos: Array.isArray(found.photos) ? found.photos : []
+                }
+              : defRow;
+          });
+          state = normalizeState({
+            goal: savedSettings?.goal ?? base.goal,
+            rateNormal: savedSettings?.rateNormal ?? base.rateNormal,
+            rateRestring: savedSettings?.rateRestring ?? base.rateRestring,
+            rows: mergedRows
+          });
+          statusEl.textContent = "IndexedDB • по дням";
           return;
         }
-        const legacy = readLegacyLocalStorage();
-        if (legacy) {
-          state = normalizeState(legacy);
-          await idbSet(STATE_RECORD_KEY, state);
+
+        const legacyData = readLegacyLocalStorage() || (await readLegacySingleDB());
+        if (legacyData) {
+          state = normalizeState(legacyData);
+          await saveAllDaysToDB();
           clearLegacyLocalStorage();
-          statusEl.textContent = "IndexedDB • мигрировано";
+          statusEl.textContent = "IndexedDB • мигрировано по дням";
           return;
         }
+
         state = structuredClone(DEFAULT_STATE);
-        await idbSet(STATE_RECORD_KEY, state);
-        statusEl.textContent = "IndexedDB • активно";
+        await saveAllDaysToDB();
+        statusEl.textContent = "IndexedDB • по дням";
       } catch {
         const legacy = readLegacyLocalStorage();
         if (legacy) state = normalizeState(legacy);
         statusEl.textContent = "Память браузера";
-      }
-    }
-
-    async function saveState() {
-      try {
-        await idbSet(STATE_RECORD_KEY, state);
-      } catch (e) {
-        console.error("Ошибка сохранения в IndexedDB:", e);
       }
     }
 
@@ -820,7 +958,6 @@
       const finalPct = hasAnyPct ? cumulative : 0;
       const finalLeft = state.goal - finalPct;
 
-      // Расчёт оставшихся дней и среднего темпа
       const now = new Date();
       const firstParts = parseDateParts(state.rows[0]?.date, 1);
       const daysInMonth = Math.max(state.rows.length, new Date(firstParts.year, firstParts.monthIndex + 1, 0).getDate());
@@ -988,23 +1125,22 @@
         .replaceAll('"', "&quot;");
     }
 
-    // Точечное обновление без перерисовки DOM-узлов ввода (фокус и клавиатура не сбрасываются)
-    function updateCell(idx, field, val) {
+    async function updateCell(idx, field, val) {
       if (field === "comment") {
         state.rows[idx].comment = val;
       } else {
         state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
       }
-      saveState();
+      await saveDayToDB(state.rows[idx]);
       updateSummaryAndTotals(computeAll());
     }
 
-    function stepCell(idx, field, delta) {
+    async function stepCell(idx, field, delta) {
       const cur = state.rows[idx][field];
       const baseNum = cur === "" || cur === null || cur === undefined ? 0 : Number(cur);
       const nextVal = Math.max(0, (Number.isNaN(baseNum) ? 0 : baseNum) + delta);
       state.rows[idx][field] = nextVal;
-      saveState();
+      await saveDayToDB(state.rows[idx]);
 
       const tr = document.querySelector(`tr[data-row-idx="${idx}"]`);
       if (tr) {
@@ -1101,13 +1237,13 @@
         }
       }
 
-      await saveState();
+      await saveDayToDB(state.rows[targetRowIdx]);
       render();
     }
 
     async function deletePhoto(rowIdx, photoIdx) {
       state.rows[rowIdx].photos.splice(photoIdx, 1);
-      await saveState();
+      await saveDayToDB(state.rows[rowIdx]);
       render();
     }
 
@@ -1127,7 +1263,7 @@
     document.getElementById("viewerDeleteBtn").addEventListener("click", async () => {
       if (activeRowIdx === null || activePhotoIdx === null) return;
       state.rows[activeRowIdx].photos.splice(activePhotoIdx, 1);
-      await saveState();
+      await saveDayToDB(state.rows[activeRowIdx]);
       closePhotoViewer();
       render();
     });
@@ -1135,7 +1271,7 @@
     async function resetToOriginal() {
       if (!confirm("Сбросить все изменения к исходным данным файла?")) return;
       state = structuredClone(DEFAULT_STATE);
-      await saveState();
+      await saveAllDaysToDB();
       render();
     }
 
@@ -1159,7 +1295,7 @@
           const parsed = JSON.parse(e.target.result);
           if (!Array.isArray(parsed.rows)) throw new Error("Неверный формат файла");
           state = normalizeState(parsed);
-          await saveState();
+          await saveAllDaysToDB();
           render();
         } catch (err) {
           alert("Ошибка при загрузке JSON: " + err.message);
@@ -1353,7 +1489,7 @@
           { width: 14 }, { width: 16 }, { width: 24 }, { width: 28 }, { width: 18 }
         ];
 
-        // 2. Лист «Сводка» с параметрами месяца, итогами и темпом (без текстовых Base64)
+        // 2. Лист «Сводка»
         const wsSummary = workbook.addWorksheet("Сводка");
         wsSummary.mergeCells("A1:B1");
         const sumTitle = wsSummary.getCell("A1");
@@ -1415,22 +1551,23 @@
 
     document.getElementById("goalInput").addEventListener("change", async (e) => {
       state.goal = Number(e.target.value) || 0;
-      await saveState();
+      await saveSettingsToDB();
       updateSummaryAndTotals(computeAll());
     });
 
     document.getElementById("normalRateInput").addEventListener("change", async (e) => {
       state.rateNormal = Number(e.target.value) || 0;
-      await saveState();
+      await saveSettingsToDB();
       updateSummaryAndTotals(computeAll());
     });
 
     document.getElementById("restringRateInput").addEventListener("change", async (e) => {
       state.rateRestring = Number(e.target.value) || 0;
-      await saveState();
+      await saveSettingsToDB();
       updateSummaryAndTotals(computeAll());
     });
 
+    setupAppManifest();
     (async () => {
       await initStorage();
       render();
