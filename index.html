@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
   <title>Учёт нарядов — Декабрь 2026</title>
   <style>
     :root {
@@ -35,28 +36,44 @@
       gap: 8px;
       margin-bottom: 8px;
     }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
+    }
+    .save-status {
+      font-size: 13px;
+      color: var(--accent-2);
+      font-weight: 700;
+      min-height: 18px;
+      white-space: nowrap;
     }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
-    button, .file-label {
+    button {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 7px 10px;
+      padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
+    }
+    button:active {
+      transform: scale(0.99);
     }
     button.primary {
       background: var(--accent);
@@ -64,9 +81,39 @@
       border-color: var(--accent);
       font-weight: 700;
     }
+    button.save-btn {
+      background: var(--accent-2);
+      color: #052210;
+      border-color: var(--accent-2);
+      font-weight: 700;
+    }
     button.danger {
       color: #fecaca;
       border-color: rgba(248, 113, 113, 0.45);
+    }
+    .search-box {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .search-box input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 15px;
+    }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
     }
     .settings {
       display: grid;
@@ -128,9 +175,10 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .progress-bar {
       height: 11px;
@@ -328,16 +376,24 @@
 <body>
   <div class="app">
     <div class="header">
-      <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
-      <div class="toolbar">
-        <button class="primary" onclick="exportJSON()">Бэкап (.json)</button>
-        <label class="file-label">
-          Загрузить .json
-          <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
-        </label>
-        <button onclick="exportCSV()">Экспорт (.csv)</button>
-        <button class="danger" onclick="resetToOriginal()">Сброс</button>
+      <div class="title-row">
+        <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
+        <span class="save-status" id="saveStatus"></span>
       </div>
+      <div class="toolbar">
+        <button type="button" class="save-btn" onclick="manualSave()">💾 Сохранить изменения</button>
+        <button type="button" class="primary" onclick="exportExcel()">📊 Скачать файл Excel</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="dateSearchInput"
+        placeholder="Поиск по дате (например: 08 или 08.12)..."
+        oninput="handleSearchInput(this.value)"
+      />
+      <button type="button" onclick="clearDateSearch()">Сброс</button>
     </div>
 
     <div class="settings">
@@ -360,7 +416,7 @@
     <div class="progress-wrap">
       <div class="progress-top">
         <span>Прогресс цели</span>
-        <span id="progressText">0%</span>
+        <span id="progressText">0% из 200% (0%)</span>
       </div>
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill"></div>
@@ -398,7 +454,7 @@
     </div>
 
     <p class="note">
-      Нажмите «📷» в нужной строке, чтобы открыть галерею дня и загрузить сразу несколько фото. Всё сохраняется автоматически.
+      Изменения сохраняются автоматически и по кнопке «Сохранить изменения».
     </p>
   </div>
 
@@ -406,7 +462,7 @@
     <div class="modal-card" onclick="event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title" id="galleryTitle">Фото за день</div>
-        <label class="file-label primary">
+        <label class="file-label primary" style="background: var(--accent); color: #041826; border-color: var(--accent); padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer;">
           + Добавить фото
           <input type="file" accept="image/*" multiple hidden onchange="addPhotosFromGallery(event)" />
         </label>
@@ -414,7 +470,7 @@
       <div class="gallery-grid" id="galleryGrid"></div>
       <div class="modal-footer">
         <span id="galleryCount" style="color: var(--muted); font-size: 14px; align-self: center;"></span>
-        <button onclick="closeGalleryModal()">Закрыть</button>
+        <button type="button" onclick="closeGalleryModal()">Закрыть</button>
       </div>
     </div>
   </div>
@@ -423,14 +479,14 @@
     <div class="modal-card" onclick="event.stopPropagation()">
       <img class="viewer-img" id="viewerImg" src="" alt="Фото наряда" />
       <div class="modal-footer">
-        <button class="danger" id="viewerDeleteBtn">Удалить это фото</button>
-        <button onclick="closePhotoViewer()">Назад к списку</button>
+        <button type="button" class="danger" id="viewerDeleteBtn">Удалить это фото</button>
+        <button type="button" onclick="closePhotoViewer()">Назад к списку</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "naryady_dec_2026_v3";
+    const STORAGE_KEY = "naryady_dec_2026_v4";
 
     const DEFAULT_STATE = {
       goal: 200,
@@ -473,7 +529,19 @@
 
     let activeRowIdx = null;
     let activePhotoIdx = null;
+    let statusTimer = null;
+    let searchQuery = "";
     let state = loadState();
+
+    function showSaveStatus(text) {
+      const el = document.getElementById("saveStatus");
+      if (!el) return;
+      el.textContent = text;
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => {
+        el.textContent = "";
+      }, 2000);
+    }
 
     function formatDateDMY(dateStr) {
       if (!dateStr) return "";
@@ -515,6 +583,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("naryady_dec_2026_v3") ||
           localStorage.getItem("naryady_dec_2026_v2") ||
           localStorage.getItem("naryady_dec_2026_v1");
         if (!raw) return structuredClone(DEFAULT_STATE);
@@ -524,12 +593,42 @@
       }
     }
 
-    function saveState() {
+    function saveState(showFeedback = false) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showFeedback) {
+          showSaveStatus("Сохранено ✓");
+        }
+        return true;
       } catch (e) {
-        alert("Память браузера заполнена фото. Удалите часть старых фото или сделайте Бэкап (.json).");
+        alert("Память браузера заполнена фото. Удалите часть старых фото.");
+        return false;
       }
+    }
+
+    function manualSave() {
+      const goalVal = Number(document.getElementById("goalInput").value);
+      const normVal = Number(document.getElementById("normalRateInput").value);
+      const restVal = Number(document.getElementById("restringRateInput").value);
+      if (!Number.isNaN(goalVal)) state.goal = goalVal;
+      if (!Number.isNaN(normVal)) state.rateNormal = normVal;
+      if (!Number.isNaN(restVal)) state.rateRestring = restVal;
+
+      if (saveState(true)) {
+        render();
+      }
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = String(val || "").trim().toLowerCase();
+      render();
+    }
+
+    function clearDateSearch() {
+      searchQuery = "";
+      const input = document.getElementById("dateSearchInput");
+      if (input) input.value = "";
+      render();
     }
 
     function fmtNum(val, decimals = 1) {
@@ -545,7 +644,7 @@
       let cumulative = 0;
       let hasAnyPct = false;
 
-      const computedRows = state.rows.map((row) => {
+      const computedRows = state.rows.map((row, idx) => {
         const nVal = row.normal === "" ? null : Number(row.normal);
         const rVal = row.restring === "" ? null : Number(row.restring);
         const hasInput = (nVal !== null && !Number.isNaN(nVal)) || (rVal !== null && !Number.isNaN(rVal));
@@ -571,6 +670,7 @@
 
         return {
           ...row,
+          realIdx: idx,
           date: formatDateDMY(row.date),
           shortDate: formatShortDate(row.date),
           totalDay,
@@ -594,13 +694,7 @@
       };
     }
 
-    function render() {
-      document.getElementById("goalInput").value = state.goal;
-      document.getElementById("normalRateInput").value = state.rateNormal;
-      document.getElementById("restringRateInput").value = state.rateRestring;
-
-      const data = computeAll();
-
+    function updateSummaryAndTotalsOnly(data) {
       document.getElementById("summaryCards").innerHTML = `
         <div class="stat"><div class="label">Цель (%)</div><div class="value">${fmtNum(state.goal, 2)}</div></div>
         <div class="stat"><div class="label">Обычных</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
@@ -612,12 +706,40 @@
 
       const ratio = state.goal > 0 ? Math.max(0, Math.min(100, (data.finalPct / state.goal) * 100)) : 0;
       document.getElementById("progressFill").style.width = ratio + "%";
-      document.getElementById("progressText").textContent = `${fmtNum(data.finalPct, 1)} / ${fmtNum(state.goal, 1)} (${ratio.toFixed(1)}%)`;
+      document.getElementById("progressText").textContent = `Набрано ${fmtNum(data.finalPct, 1)}% из ${fmtNum(state.goal, 1)}% (${ratio.toFixed(1)}%)`;
+    }
+
+    function render() {
+      const activeEl = document.activeElement;
+      const activeId = activeEl?.id;
+      const activeRowAttr = activeEl?.dataset?.row;
+      const activeFieldAttr = activeEl?.dataset?.field;
+
+      if (activeId !== "goalInput") document.getElementById("goalInput").value = state.goal;
+      if (activeId !== "normalRateInput") document.getElementById("normalRateInput").value = state.rateNormal;
+      if (activeId !== "restringRateInput") document.getElementById("restringRateInput").value = state.rateRestring;
+
+      const data = computeAll();
+      updateSummaryAndTotalsOnly(data);
+
+      const visibleRows = searchQuery
+        ? data.computedRows.filter(
+            (r) =>
+              r.date.toLowerCase().includes(searchQuery) ||
+              r.shortDate.toLowerCase().includes(searchQuery)
+          )
+        : data.computedRows;
 
       const tbody = document.getElementById("tableBody");
       tbody.innerHTML = "";
 
-      data.computedRows.forEach((r, idx) => {
+      if (!visibleRows.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:16px; color:var(--muted);">Дата не найдена</td></tr>`;
+        return;
+      }
+
+      visibleRows.forEach((r) => {
+        const idx = r.realIdx;
         const photoCount = (r.photos || []).length;
         const btnClass = photoCount > 0 ? "photo-btn has-photos" : "photo-btn";
         const btnLabel = photoCount > 0 ? `📷${photoCount}` : "📷";
@@ -631,13 +753,13 @@
             </button>
           </td>
           <td>
-            <input class="comment-input" type="text" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, false)" />
+            <input class="comment-input" type="text" data-row="${idx}" data-field="comment" value="${escapeHtml(r.comment || "")}" placeholder="..." oninput="updateCell(${idx}, 'comment', this.value, true)" />
           </td>
           <td class="num">
-            <input type="number" min="0" step="1" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, false)" onchange="updateCell(${idx}, 'normal', this.value, true)" />
+            <input type="number" min="0" step="1" data-row="${idx}" data-field="normal" value="${r.normal}" oninput="updateCell(${idx}, 'normal', this.value, true)" />
           </td>
           <td class="num">
-            <input type="number" min="0" step="1" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, false)" onchange="updateCell(${idx}, 'restring', this.value, true)" />
+            <input type="number" min="0" step="1" data-row="${idx}" data-field="restring" value="${r.restring}" oninput="updateCell(${idx}, 'restring', this.value, true)" />
           </td>
           <td class="num">${r.totalDay === null ? "" : fmtNum(r.totalDay, 0)}</td>
           <td class="num">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
@@ -662,6 +784,17 @@
       `;
       tbody.appendChild(totalTr);
 
+      if (activeRowAttr !== undefined && activeFieldAttr !== undefined) {
+        const restoreInput = tbody.querySelector(`input[data-row="${activeRowAttr}"][data-field="${activeFieldAttr}"]`);
+        if (restoreInput && document.activeElement !== restoreInput) {
+          restoreInput.focus();
+          const len = restoreInput.value.length;
+          if (typeof restoreInput.setSelectionRange === "function") {
+            try { restoreInput.setSelectionRange(len, len); } catch {}
+          }
+        }
+      }
+
       if (activeRowIdx !== null && document.getElementById("galleryModal").classList.contains("open")) {
         renderGallery();
       }
@@ -681,7 +814,7 @@
       } else {
         state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
       }
-      saveState();
+      saveState(false);
       if (shouldRerender) {
         render();
       }
@@ -773,13 +906,13 @@
         }
       }
 
-      saveState();
+      saveState(true);
       render();
     }
 
     function deletePhoto(rowIdx, photoIdx) {
       state.rows[rowIdx].photos.splice(photoIdx, 1);
-      saveState();
+      saveState(true);
       render();
     }
 
@@ -799,61 +932,36 @@
     document.getElementById("viewerDeleteBtn").addEventListener("click", () => {
       if (activeRowIdx === null || activePhotoIdx === null) return;
       state.rows[activeRowIdx].photos.splice(activePhotoIdx, 1);
-      saveState();
+      saveState(true);
       closePhotoViewer();
       render();
     });
 
-    function resetToOriginal() {
-      if (!confirm("Сбросить все изменения к исходным данным файла?")) return;
-      state = structuredClone(DEFAULT_STATE);
-      saveState();
-      render();
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "uchet-naryadov-dekabr-2026.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importJSON(event) {
-      const file = event.target.files[0];
-      event.target.value = "";
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!Array.isArray(parsed.rows)) throw new Error("Неверный формат файла");
-          state = normalizeState(parsed);
-          saveState();
-          render();
-        } catch (err) {
-          alert("Ошибка при загрузке JSON: " + err.message);
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function exportCSV() {
+    function exportExcel() {
       const data = computeAll();
-      const headers = ["Дата", "Обычные наряды", "Перетяжки", "Всего нарядов", "За день (%)", "Накоплено (%)", "Комментарий", "Осталось до цели"];
+      const headers = [
+        "Дата",
+        "Кол-во фото",
+        "Комментарий",
+        "Обычные наряды",
+        "Перетяжки",
+        "Всего нарядов",
+        "За день (%)",
+        "Накоплено (%)",
+        "Осталось до цели"
+      ];
       const lines = [headers.join(";")];
 
       data.computedRows.forEach((r) => {
         lines.push([
           r.date,
+          (r.photos || []).length,
+          `"${(r.comment || "").replaceAll('"', '""')}"`,
           r.normal,
           r.restring,
           fmtNum(r.totalDay, 0),
           fmtNum(r.dayPct, 1),
           fmtNum(r.cumDisplay, 1),
-          `"${(r.comment || "").replaceAll('"', '""')}"`,
           fmtNum(r.leftDisplay, 1)
         ].join(";"));
       });
@@ -867,21 +975,21 @@
       URL.revokeObjectURL(url);
     }
 
-    document.getElementById("goalInput").addEventListener("change", (e) => {
+    document.getElementById("goalInput").addEventListener("input", (e) => {
       state.goal = Number(e.target.value) || 0;
-      saveState();
-      render();
+      saveState(false);
+      updateSummaryAndTotalsOnly(computeAll());
     });
 
-    document.getElementById("normalRateInput").addEventListener("change", (e) => {
+    document.getElementById("normalRateInput").addEventListener("input", (e) => {
       state.rateNormal = Number(e.target.value) || 0;
-      saveState();
+      saveState(false);
       render();
     });
 
-    document.getElementById("restringRateInput").addEventListener("change", (e) => {
+    document.getElementById("restringRateInput").addEventListener("input", (e) => {
       state.rateRestring = Number(e.target.value) || 0;
-      saveState();
+      saveState(false);
       render();
     });
 
