@@ -416,7 +416,7 @@
     <div class="progress-wrap">
       <div class="progress-top">
         <span>Прогресс цели</span>
-        <span id="progressText">0% из 200% (0%)</span>
+        <span id="progressText">Набрано 0% из 200% (0%)</span>
       </div>
       <div class="progress-bar">
         <div class="progress-fill" id="progressFill"></div>
@@ -454,7 +454,7 @@
     </div>
 
     <p class="note">
-      Изменения сохраняются автоматически и по кнопке «Сохранить изменения».
+      Изменения сохраняются автоматически и по кнопке «Сохранить изменения». В файл Excel добавляются и фото дней.
     </p>
   </div>
 
@@ -939,38 +939,80 @@
 
     function exportExcel() {
       const data = computeAll();
-      const headers = [
-        "Дата",
-        "Кол-во фото",
-        "Комментарий",
-        "Обычные наряды",
-        "Перетяжки",
-        "Всего нарядов",
-        "За день (%)",
-        "Накоплено (%)",
-        "Осталось до цели"
-      ];
-      const lines = [headers.join(";")];
 
-      data.computedRows.forEach((r) => {
-        lines.push([
-          r.date,
-          (r.photos || []).length,
-          `"${(r.comment || "").replaceAll('"', '""')}"`,
-          r.normal,
-          r.restring,
-          fmtNum(r.totalDay, 0),
-          fmtNum(r.dayPct, 1),
-          fmtNum(r.cumDisplay, 1),
-          fmtNum(r.leftDisplay, 1)
-        ].join(";"));
-      });
+      const rowsHtml = data.computedRows
+        .map((r) => {
+          const imgsHtml = (r.photos || [])
+            .map(
+              (src) =>
+                `<img src="${src}" width="90" height="90" style="width:90px;height:90px;object-fit:cover;margin:3px;border:1px solid #cbd5e1;" />`
+            )
+            .join("");
 
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+          return `
+            <tr>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${escapeHtml(r.date)}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.normal === "" ? "" : escapeHtml(r.normal)}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.restring === "" ? "" : escapeHtml(r.restring)}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.totalDay === null ? "" : escapeHtml(fmtNum(r.totalDay, 0))}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.dayPct === null ? "" : escapeHtml(fmtNum(r.dayPct, 1))}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.cumDisplay === null ? "" : escapeHtml(fmtNum(r.cumDisplay, 1))}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;vertical-align:middle;">${r.leftDisplay === null ? "" : escapeHtml(fmtNum(r.leftDisplay, 1))}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;vertical-align:middle;">${escapeHtml(r.comment || "")}</td>
+              <td style="border:1px solid #cbd5e1;padding:6px;vertical-align:middle;">${imgsHtml}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const htmlDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8" />
+        </head>
+        <body>
+          <h3>Учёт нарядов — Декабрь 2026</h3>
+          <p>Цель: ${escapeHtml(fmtNum(state.goal, 2))}% | Набрано: ${escapeHtml(fmtNum(data.finalPct, 1))}% | Осталось: ${escapeHtml(fmtNum(data.finalLeft, 1))}%</p>
+          <table style="border-collapse:collapse;width:100%;">
+            <thead>
+              <tr style="background:#e2e8f0;font-weight:bold;">
+                <th style="border:1px solid #94a3b8;padding:8px;">Дата</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Обычные</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Перетяжки</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Всего</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">За день (%)</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Накоплено (%)</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Осталось (%)</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Комментарий</th>
+                <th style="border:1px solid #94a3b8;padding:8px;">Фотографии дней</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr style="background:#e2e8f0;font-weight:bold;">
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">ИТОГО</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalNormal, 0))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalRestring, 0))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalOrders, 0))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.totalDayPct, 1))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.finalPct, 1))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;text-align:center;">${escapeHtml(fmtNum(data.finalLeft, 1))}</td>
+                <td style="border:1px solid #94a3b8;padding:8px;"></td>
+                <td style="border:1px solid #94a3b8;padding:8px;"></td>
+              </tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(["\uFEFF" + htmlDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "uchet-naryadov-dekabr-2026.csv";
+      a.download = "uchet-naryadov-dekabr-2026.xls";
       a.click();
       URL.revokeObjectURL(url);
     }
