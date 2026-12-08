@@ -1,1 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Учёт нарядов — Декабрь 2026</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #263349;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --border: #334155;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: 24px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    button, .file-label {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s;
+    }
+    button:hover, .file-label:hover {
+      border-color: var(--accent);
+      background: #2e3f5c;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #062033;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .settings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat .label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stat .value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .progress-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .progress-bar {
+      height: 14px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 14px;
+    }
+    th {
+      background: var(--card-2);
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    td input {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 14px;
+    }
+    td input:focus {
+      outline: none;
+      background: var(--bg);
+      border-color: var(--accent);
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .total-row td {
+      background: var(--card-2);
+      font-weight: 700;
+    }
+    .photo-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .photo-thumb {
+      width: 38px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .mini-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .note {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>УЧЁТ НАРЯДОВ — ДЕКАБРЬ 2026</h1>
+
+    <div class="toolbar">
+      <button class="primary" onclick="exportJSON()">Скачать резервную копию (.json)</button>
+      <label class="file-label">
+        Загрузить .json
+        <input type="file" accept="application/json" onchange="importJSON(event)" hidden />
+      </label>
+      <button onclick="exportCSV()">Экспорт таблицы (.csv)</button>
+      <button class="danger" onclick="resetToOriginal()">Сбросить к исходным данным</button>
+    </div>
+
+    <div class="settings">
+      <div class="field">
+        <label for="goalInput">Цель (%)</label>
+        <input type="number" step="any" id="goalInput" />
+      </div>
+      <div class="field">
+        <label for="normalRateInput">Обычный наряд (%)</label>
+        <input type="number" step="any" id="normalRateInput" />
+      </div>
+      <div class="field">
+        <label for="restringRateInput">Перетяжка (%)</label>
+        <input type="number" step="any" id="restringRateInput" />
+      </div>
+    </div>
+
+    <div class="summary" id="summaryCards"></div>
+
+    <div class="progress-wrap">
+      <div style="display:flex; justify-content:space-between; font-size:14px;">
+        <span>Прогресс выполнения цели</span>
+        <span id="progressText">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th class="num">Обычные наряды</th>
+            <th class="num">Перетяжки</th>
+            <th class="num">Всего нарядов</th>
+            <th class="num">За день (%)</th>
+            <th class="num">Накоплено (%)</th>
+            <th>Фото нарядов</th>
+            <th>Комментарий</th>
+            <th class="num">Осталось до цели</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <p class="note">
+      Данные автоматически сохраняются в вашем браузере (localStorage). Чтобы открыть таблицу на другом устройстве или поделиться актуальным состоянием в репозитории, используйте кнопку «Скачать резервную копию (.json)» и закоммитьте файл или загрузите его обратно.
+    </p>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "naryady_dec_2026_v1";
+
+    const DEFAULT_STATE = {
+      goal: 200,
+      rateNormal: 0.8,
+      rateRestring: 1.7,
+      rows: [
+        { date: "2026-12-01", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "2026-12-02", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "2026-12-03", normal: 12, restring: 0, comment: "", photos: [] },
+        { date: "2026-12-04", normal: 5, restring: 1, comment: "", photos: [] },
+        { date: "2026-12-05", normal: 5, restring: 0, comment: "", photos: [] },
+        { date: "2026-12-06", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-07", normal: 7, restring: 0, comment: "", photos: [] },
+        { date: "2026-12-08", normal: 4, restring: 3, comment: "", photos: [] },
+        { date: "2026-12-09", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-10", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-11", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-12", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-13", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-14", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-15", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-16", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-17", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-18", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-19", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-20", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-21", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-22", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-23", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-24", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-25", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-26", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-27", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-28", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-29", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-30", normal: "", restring: "", comment: "", photos: [] },
+        { date: "2026-12-31", normal: "", restring: "", comment: "", photos: [] }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return JSON.parse(raw);
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmtNum(val, decimals = 1) {
+      if (val === "" || val === null || val === undefined || Number.isNaN(val)) return "";
+      return Number(val.toFixed(decimals)).toString();
+    }
+
+    function computeAll() {
+      let totalNormal = 0;
+      let totalRestring = 0;
+      let totalOrders = 0;
+      let totalDayPct = 0;
+      let cumulative = 0;
+      let hasAnyPct = false;
+
+      const computedRows = state.rows.map((row) => {
+        const nVal = row.normal === "" ? null : Number(row.normal);
+        const rVal = row.restring === "" ? null : Number(row.restring);
+        const hasInput = (nVal !== null && !Number.isNaN(nVal)) || (rVal !== null && !Number.isNaN(rVal));
+
+        const nNum = nVal && !Number.isNaN(nVal) ? nVal : 0;
+        const rNum = rVal && !Number.isNaN(rVal) ? rVal : 0;
+
+        totalNormal += nNum;
+        totalRestring += rNum;
+
+        const totalDay = hasInput ? nNum + rNum : null;
+        if (totalDay !== null) totalOrders += totalDay;
+
+        const dayPct = totalDay !== null ? nNum * state.rateNormal + rNum * state.rateRestring : null;
+        if (dayPct !== null) {
+          totalDayPct += dayPct;
+          cumulative += dayPct;
+          hasAnyPct = true;
+        }
+
+        const cumDisplay = hasAnyPct ? cumulative : null;
+        const leftDisplay = cumDisplay !== null ? state.goal - cumDisplay : null;
+
+        return {
+          ...row,
+          totalDay,
+          dayPct,
+          cumDisplay,
+          leftDisplay
+        };
+      });
+
+      const finalPct = hasAnyPct ? cumulative : 0;
+      const finalLeft = state.goal - finalPct;
+
+      return {
+        computedRows,
+        totalNormal,
+        totalRestring,
+        totalOrders,
+        totalDayPct,
+        finalPct,
+        finalLeft
+      };
+    }
+
+    function render() {
+      document.getElementById("goalInput").value = state.goal;
+      document.getElementById("normalRateInput").value = state.rateNormal;
+      document.getElementById("restringRateInput").value = state.rateRestring;
+
+      const data = computeAll();
+
+      document.getElementById("summaryCards").innerHTML = `
+        <div class="stat"><div class="label">Цель (%)</div><div class="value">${fmtNum(state.goal, 2)}</div></div>
+        <div class="stat"><div class="label">Обычных нарядов</div><div class="value">${fmtNum(data.totalNormal, 0)}</div></div>
+        <div class="stat"><div class="label">Перетяжек</div><div class="value">${fmtNum(data.totalRestring, 0)}</div></div>
+        <div class="stat"><div class="label">Всего нарядов</div><div class="value">${fmtNum(data.totalOrders, 0)}</div></div>
+        <div class="stat"><div class="label">Набрано (%)</div><div class="value">${fmtNum(data.finalPct, 1)}</div></div>
+        <div class="stat"><div class="label">Осталось (%)</div><div class="value">${fmtNum(data.finalLeft, 1)}</div></div>
+      `;
+
+      const ratio = state.goal > 0 ? Math.max(0, Math.min(100, (data.finalPct / state.goal) * 100)) : 0;
+      document.getElementById("progressFill").style.width = ratio + "%";
+      document.getElementById("progressText").textContent = `${fmtNum(data.finalPct, 1)} / ${fmtNum(state.goal, 1)} (${ratio.toFixed(1)}%)`;
+
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      data.computedRows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        const thumbs = (r.photos || [])
+          .map((src, pIdx) => `<img class="photo-thumb" src="${src}" title="Нажмите, чтобы удалить фото" onclick="removePhoto(${idx}, ${pIdx})" />`)
+          .join("");
+
+        tr.innerHTML = `
+          <td>${r.date}</td>
+          <td class="num"><input type="number" min="0" step="1" value="${r.normal}" onchange="updateCell(${idx}, 'normal', this.value)" /></td>
+          <td class="num"><input type="number" min="0" step="1" value="${r.restring}" onchange="updateCell(${idx}, 'restring', this.value)" /></td>
+          <td class="num">${r.totalDay === null ? "" : fmtNum(r.totalDay, 0)}</td>
+          <td class="num">${r.dayPct === null ? "" : fmtNum(r.dayPct, 1)}</td>
+          <td class="num">${r.cumDisplay === null ? "" : fmtNum(r.cumDisplay, 1)}</td>
+          <td>
+            <div class="photo-box">
+              ${thumbs}
+              <label class="file-label mini-btn">
+                + Фото
+                <input type="file" accept="image/*" multiple hidden onchange="addPhotos(${idx}, event)" />
+              </label>
+            </div>
+          </td>
+          <td><input type="text" value="${escapeHtml(r.comment || "")}" placeholder="Комментарий..." onchange="updateCell(${idx}, 'comment', this.value)" /></td>
+          <td class="num">${r.leftDisplay === null ? "" : fmtNum(r.leftDisplay, 1)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const totalTr = document.createElement("tr");
+      totalTr.className = "total-row";
+      totalTr.innerHTML = `
+        <td>ИТОГО</td>
+        <td class="num">${fmtNum(data.totalNormal, 0)}</td>
+        <td class="num">${fmtNum(data.totalRestring, 0)}</td>
+        <td class="num">${fmtNum(data.totalOrders, 0)}</td>
+        <td class="num">${fmtNum(data.totalDayPct, 1)}</td>
+        <td class="num">${fmtNum(data.finalPct, 1)}</td>
+        <td></td>
+        <td></td>
+        <td class="num">${fmtNum(data.finalLeft, 1)}</td>
+      `;
+      tbody.appendChild(totalTr);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function updateCell(idx, field, val) {
+      if (field === "comment") {
+        state.rows[idx].comment = val;
+      } else {
+        state.rows[idx][field] = val === "" ? "" : Math.max(0, Number(val));
+      }
+      saveState();
+      render();
+    }
+
+    function addPhotos(idx, event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      state.rows[idx].photos = state.rows[idx].photos || [];
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          state.rows[idx].photos.push(e.target.result);
+          saveState();
+          render();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removePhoto(rowIdx, photoIdx) {
+      state.rows[rowIdx].photos.splice(photoIdx, 1);
+      saveState();
+      render();
+    }
+
+    function resetToOriginal() {
+      if (!confirm("Сбросить все изменения к исходным данным файла?")) return;
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "uchet-naryadov-dekabr-2026.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.rows)) throw new Error("Неверный формат файла");
+          state = parsed;
+          saveState();
+          render();
+        } catch (err) {
+          alert("Ошибка при загрузке JSON: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const data = computeAll();
+      const headers = ["Дата", "Обычные наряды", "Перетяжки", "Всего нарядов", "За день (%)", "Накоплено (%)", "Комментарий", "Осталось до цели"];
+      const lines = [headers.join(";")];
+
+      data.computedRows.forEach((r) => {
+        lines.push([
+          r.date,
+          r.normal,
+          r.restring,
+          fmtNum(r.totalDay, 0),
+          fmtNum(r.dayPct, 1),
+          fmtNum(r.cumDisplay, 1),
+          `"${(r.comment || "").replaceAll('"', '""')}"`,
+          fmtNum(r.leftDisplay, 1)
+        ].join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "uchet-naryadov-dekabr-2026.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("goalInput").addEventListener("change", (e) => {
+      state.goal = Number(e.target.value) || 0;
+      saveState();
+      render();
+    });
+
+    document.getElementById("normalRateInput").addEventListener("change", (e) => {
+      state.rateNormal = Number(e.target.value) || 0;
+      saveState();
+      render();
+    });
+
+    document.getElementById("restringRateInput").addEventListener("change", (e) => {
+      state.rateRestring = Number(e.target.value) || 0;
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
 
